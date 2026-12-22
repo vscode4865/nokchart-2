@@ -365,7 +365,7 @@
       cards.push({
         label: "채팅 참여 인원수",
         value: hasCount ? `${C.formatNumber(ch.uniqueChatters)}명` : "미수집",
-        sub: hasCount ? "닉네임 없이 숫자만 집계" : "샘플 CSV 미포함 (설정에서 끄기 가능)",
+        sub: hasCount ? "닉네임 없이 숫자만 집계" : "이 기록에는 포함되지 않음",
       });
     }
 
@@ -802,7 +802,7 @@
 
       html.push(
         `<button type="button" class="chip ${active ? "active" : ""}" data-rx="${rx.key}" ` +
-          `${available ? "" : 'disabled title="이 샘플 CSV에는 10초 시계열이 없습니다."'} ` +
+          `${available ? "" : 'disabled title="이 기록에는 10초 시계열 데이터가 없습니다."'} ` +
           `style="--chip-color:${rx.color};--chip-bg:${rx.bg};">` +
           `<span class="swatch" style="background:${rx.color};"></span>` +
           `${C.escapeHtml(rx.label)}` +

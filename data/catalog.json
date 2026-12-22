@@ -295,30 +295,6 @@
         "highlightCount": 261,
         "uniqueChatters": 789
       }
-    },
-    {
-      "broadcastId": "sample-touhou-ufo",
-      "file": "data/broadcasts/sample-touhou-ufo.json",
-      "date": "2026-10-13",
-      "startTime": "19:20:00",
-      "durationSec": 21925,
-      "title": "동방협회 인정받기 ㅇㅅㅇ;;;",
-      "categories": [
-        "talk",
-        "동방성련선 ~ Undefined Fantastic Object."
-      ],
-      "source": "sample_csv",
-      "videoNo": null,
-      "summary": {
-        "avgViewers": 2011,
-        "peakViewers": 2353,
-        "totalChats": 27198,
-        "totalIsEstimated": true,
-        "peakChatsPerMin": 442,
-        "avgChatsPerMin": 74.4,
-        "highlightCount": 437,
-        "uniqueChatters": null
-      }
     }
   ]
 }

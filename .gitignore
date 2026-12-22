@@ -8,6 +8,11 @@ patch.json
 외부 표 다운 코드.txt
 커맨드 목록.txt
 data/local-bundle.js
+README.md
+DEPLOY.md
+preview.bat
+record.bat
+patch.example.json
 
 # Python 캐시 및 가상환경
 __pycache__/

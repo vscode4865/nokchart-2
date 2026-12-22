@@ -57,7 +57,7 @@
       case "legacy_nokchart":
         return { text: "예전 녹차트", cls: "badge-legacy" };
       case "sample_csv":
-        return { text: "첨부 CSV 샘플", cls: "badge-sample" };
+        return { text: "CSV 변환", cls: "badge-sample" };
       default:
         return { text: source || "알 수 없음", cls: "badge-legacy" };
     }

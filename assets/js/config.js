@@ -5,7 +5,7 @@
  * 바꾸면 사이트 전체에 바로 반영되도록 한곳에 모아 두었습니다.
  */
 window.NOKCHART_CONFIG = {
-  siteTitle: "녹차트 2 (프로토타입)",
+  siteTitle: "녹차트 2",
   channel: {
     name: "녹두로",
     id: "6e06f5e1907f17eff543abd06cb62891",
