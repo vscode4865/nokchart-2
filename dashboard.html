@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>녹차트 2 - 방송 상세 통계</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js" defer></script>
+</head>
+<body>
+  <div class="container">
+    <header class="site-header">
+      <div class="site-brand">
+        <a href="index.html" class="brand-mark" title="달력으로 돌아가기">녹2</a>
+        <div>
+          <h1 class="site-title" id="broadcastTitle">방송 기록 불러오는 중...</h1>
+          <p class="site-subtitle" id="broadcastMetaSubtitle"></p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <a href="index.html" class="btn btn-sm">◀ 달력으로 돌아가기</a>
+        <a id="vodOpenBtn" class="btn btn-primary btn-sm" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">다시보기 이동 ↗</a>
+        <button type="button" class="btn btn-sm" id="exportJsonBtn">JSON 저장</button>
+      </div>
+    </header>
+
+    <div id="sourceBanner" class="notice-banner" style="display:none;"></div>
+
+    <!-- 방송 전체 요약 숫자 -->
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <!-- 게임 / 방제 구간별 요약 -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">게임 · 방제 구간별 요약</h2>
+          <p class="card-desc">방제나 게임이 바뀔 때마다 나눈 구간별 통계입니다. 카드를 클릭하면 해당 시작 시점의 타임라인으로 이동합니다.</p>
+        </div>
+      </div>
+      <div class="segment-grid" id="segmentGrid"></div>
+    </section>
+
+    <!-- 시청자 수 그래프 -->
+    <section class="card has-card-action">
+      <button type="button" class="btn btn-icon card-download-btn" id="exportViewerBtn" title="시청자수 CSV 다운로드" aria-label="시청자수 CSV 다운로드">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+      </button>
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">시청자 수 변화 (10초 간격)</h2>
+          <p class="card-desc">그래프를 클릭하면 아래 하이라이트 타임라인에서 가까운 시간대로 이동합니다.</p>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="viewerChart"></canvas>
+        <div id="viewerChartFallback" class="chart-fallback" style="display:none;"></div>
+      </div>
+    </section>
+
+    <!-- 전체 채팅 및 반응 단어 그래프 -->
+    <section class="card has-card-action">
+      <button type="button" class="btn btn-icon card-download-btn" id="exportChatBtn" title="전체채팅 CSV 다운로드" aria-label="전체채팅 CSV 다운로드">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+      </button>
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">분당 채팅 수 &amp; 반응 단어 변화</h2>
+          <p class="card-desc">아래 버튼을 눌러 보고 싶은 반응 단어 선만 켜거나 끌 수 있습니다.</p>
+        </div>
+        <div class="chip-bar" id="chartReactionToggles"></div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="chatChart"></canvas>
+        <div id="chatChartFallback" class="chart-fallback" style="display:none;"></div>
+      </div>
+      <p id="reactionNoteBox" class="card-desc" style="margin-top:10px;"></p>
+    </section>
+
+    <!-- 많이 나온 단어 & 이모티콘 -->
+    <section class="card">
+      <div class="top-two-col">
+        <div>
+          <h2 class="card-title" style="margin-bottom:4px;">자주 나온 단어 (하이라이트 기준)</h2>
+          <p class="card-desc" style="margin-bottom:10px;">단어를 클릭하면 아래 하이라이트에서 바로 검색됩니다.</p>
+          <div class="word-cloud" id="topWordsCloud"></div>
+        </div>
+        <div>
+          <h2 class="card-title" style="margin-bottom:4px;">자주 쓰인 이모티콘</h2>
+          <p class="card-desc" style="margin-bottom:10px;">원본 녹차트 이모티콘 주소에서 불러오며, 못 불러오면 코드명으로 표시합니다.</p>
+          <div class="word-cloud" id="topEmotesCloud"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 세로 하이라이트 타임라인 (원본 녹차트 형식) -->
+    <section class="card has-card-action" id="highlightSection">
+      <button type="button" class="btn btn-icon card-download-btn" id="exportHighlightBtn" title="하이라이트 CSV 다운로드" aria-label="하이라이트 CSV 다운로드">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+      </button>
+      <div class="card-header">
+        <div>
+          <h2 class="card-title v-timeline-heading">하이라이트 채팅</h2>
+          <p class="card-desc" id="highlightSummaryDesc"></p>
+        </div>
+        <div class="chip-bar" id="hlReactionFilter"></div>
+      </div>
+
+      <div class="filter-bar hl-search-bar">
+        <div class="search-input-wrap input-grow">
+          <input type="search" class="input search-input-field" id="hlSearchInput" placeholder="대표 채팅 문구 또는 시간(예: 22:30) 검색" />
+          <button type="button" class="search-clear-btn" id="hlSearchClearBtn" aria-label="검색어 초기화" title="검색어 초기화" style="display:none;">×</button>
+        </div>
+        <div id="hlActiveEmoteChip" class="active-filter-chip" style="display:none;"></div>
+        <div class="match-nav-group" id="hlMatchNav" style="display:none;">
+          <span class="match-nav-count" id="hlMatchPosText">0 / 0</span>
+          <button type="button" class="btn btn-sm" id="hlPrevMatchBtn" aria-label="이전 일치 항목" title="이전 일치 항목 (Shift+Enter)">▲</button>
+          <button type="button" class="btn btn-sm" id="hlNextMatchBtn" aria-label="다음 일치 항목" title="다음 일치 항목 (Enter)">▼</button>
+        </div>
+      </div>
+
+      <div class="vtl-matches" id="vtlMatches" style="display:none;"></div>
+      <div id="hourButtonContainer"></div>
+
+      <div class="v-timeline-chart-box">
+        <div id="vtlStickyAxis" class="vtl-sticky-axis" aria-hidden="true"></div>
+        <div id="vTimelineWrapper" class="v-timeline-wrapper">
+          <canvas id="vTimelineChart"></canvas>
+          <div id="vTimelineOverlay" class="v-timeline-overlay"></div>
+          <div id="vtlHoverGuide" class="vtl-hover-guide" style="display:none;"></div>
+          <div id="vtlHoverReadout" class="vtl-hover-readout" style="display:none;"></div>
+          <div id="vTimelineFallback" class="chart-fallback" style="display:none;"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <span><a href="index.html" style="color:var(--accent);text-decoration:underline;">달력으로 돌아가기</a></span>
+    </footer>
+  </div>
+
+  <button type="button" class="scroll-top-btn" id="scrollTopBtn" aria-label="맨 위로 이동">↑</button>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script src="assets/js/dashboard.js"></script>
+</body>
+</html>

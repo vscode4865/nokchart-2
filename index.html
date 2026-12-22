@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>녹차트 2 - 방송 기록 달력</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="site-header">
+      <div class="site-brand">
+        <div class="brand-mark">녹2</div>
+        <div>
+          <h1 class="site-title" id="siteTitle">녹차트 2</h1>
+          <p class="site-subtitle">녹두로 방송 통계 &amp; 하이라이트 아카이브 (프로토타입)</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <a class="btn btn-sm" id="chzzkChannelBtn" href="https://chzzk.naver.com/6e06f5e1907f17eff543abd06cb62891" target="_blank" rel="noopener noreferrer">치지직 채널 ↗</a>
+        <a class="btn btn-legacy btn-sm" id="legacySiteBtn" href="https://nokchart.github.io/ddai/index.html" target="_blank" rel="noopener noreferrer">예전 녹차트 원본 ↗</a>
+      </div>
+    </header>
+
+    <div id="legacyStatusBanner" class="notice-banner" style="display:none;"></div>
+
+    <div class="index-grid">
+      <!-- 왼쪽: 통합 달력 -->
+      <section class="card">
+        <div class="card-header" style="margin-bottom:10px;">
+          <div>
+            <h2 class="card-title">날짜 선택</h2>
+          </div>
+          <button type="button" class="btn btn-sm" id="calLatestBtn" title="가장 최근 새 기록이 있는 달로 이동">최신 기록</button>
+        </div>
+
+        <div class="cal-toolbar">
+          <button type="button" class="btn btn-sm" id="calPrevBtn" aria-label="이전 달">◀</button>
+          <div class="cal-title-group">
+            <select class="cal-select" id="calYearSelect" aria-label="연도 선택"></select>
+            <select class="cal-select" id="calMonthSelect" aria-label="월 선택"></select>
+          </div>
+          <button type="button" class="btn btn-sm" id="calNextBtn" aria-label="다음 달">▶</button>
+        </div>
+
+        <div class="cal-weekdays">
+          <span class="sun">일</span>
+          <span>월</span>
+          <span>화</span>
+          <span>수</span>
+          <span>목</span>
+          <span>금</span>
+          <span class="sat">토</span>
+        </div>
+        <div class="cal-days" id="calDays"></div>
+
+        <div class="cal-legend">
+          <span class="legend-item"><span class="cal-dot new"></span>새 기록</span>
+          <span class="legend-item"><span class="cal-dot legacy"></span>예전 녹차트(외부 링크)</span>
+          <span class="legend-item" id="legacyCountText" style="margin-left:auto;"></span>
+        </div>
+      </section>
+
+      <!-- 오른쪽: 새 기록 목록 및 검색 -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">새 기록 목록</h2>
+            <p class="card-desc" id="catalogSummaryText">데이터를 불러오는 중입니다...</p>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <input type="search" class="input input-grow" id="searchInput" placeholder="제목 또는 게임 이름 검색..." />
+          <select class="input" id="sourceFilter" aria-label="자료 출처 필터">
+            <option value="all">전체 출처</option>
+            <option value="live">실시간 수집</option>
+            <option value="vod_backfill">다시보기 수집</option>
+            <option value="sample_csv">첨부 CSV 샘플</option>
+          </select>
+          <select class="input" id="sortOrder" aria-label="정렬 기준">
+            <option value="latest">최신순</option>
+            <option value="oldest">오래된순</option>
+            <option value="peak_viewers">최고 시청자순</option>
+            <option value="peak_chats">분당 최고 채팅순</option>
+            <option value="duration">방송 시간순</option>
+          </select>
+        </div>
+
+        <div class="broadcast-list" id="broadcastList"></div>
+      </section>
+    </div>
+
+    <footer class="site-footer">
+      <span>예전 기록(2024-04-07 ~ 2026-11-06)은 원본 제작자의 <a href="https://nokchart.github.io/ddai/index.html" target="_blank" rel="noopener noreferrer" style="color:var(--legacy);text-decoration:underline;">nokchart.github.io/ddai</a> 사이트로 연결됩니다.</span>
+    </footer>
+  </div>
+
+  <!-- 같은 날짜에 여러 방송이 있을 때 선택 창 -->
+  <div class="modal-backdrop" id="dateModal" role="dialog" aria-modal="true" aria-labelledby="dateModalTitle">
+    <div class="modal-box">
+      <h3 class="modal-title" id="dateModalTitle">방송 선택</h3>
+      <p class="modal-sub" id="dateModalSub">열고 싶은 기록을 선택하세요.</p>
+      <div class="modal-list" id="dateModalList"></div>
+      <div style="display:flex;justify-content:flex-end;">
+        <button type="button" class="btn btn-sm" id="dateModalClose">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script src="assets/js/index.js"></script>
+</body>
+</html>

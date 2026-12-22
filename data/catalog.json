@@ -1,0 +1,324 @@
+{
+  "schemaVersion": 2,
+  "channel": {
+    "id": "6e06f5e1907f17eff543abd06cb62891",
+    "name": "녹두로"
+  },
+  "updatedAt": "2026-12-22T20:57:49+09:00",
+  "broadcasts": [
+    {
+      "broadcastId": "2026-12-20_vod-16774147",
+      "file": "data/broadcasts/2026-12-20_vod-16774147.json",
+      "date": "2026-12-20",
+      "startTime": "20:12:02",
+      "durationSec": 31237,
+      "title": "수 면 방 해 어 플 ㄷㄷㄷ",
+      "categories": [
+        "talk",
+        "종합 게임"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16774147",
+      "summary": {
+        "avgViewers": 1781,
+        "peakViewers": 2338,
+        "totalChats": 20488,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 468,
+        "avgChatsPerMin": 39.4,
+        "highlightCount": 307,
+        "uniqueChatters": 955
+      }
+    },
+    {
+      "broadcastId": "2026-12-19_vod-16755301",
+      "file": "data/broadcasts/2026-12-19_vod-16755301.json",
+      "date": "2026-12-19",
+      "startTime": "19:33:11",
+      "durationSec": 25022,
+      "title": "포벤져스 어셈블 ㄷㄷㄷㄷ",
+      "categories": [
+        "talk",
+        "포켓몬 챔피언스"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16755301",
+      "summary": {
+        "avgViewers": 2544,
+        "peakViewers": 3058,
+        "totalChats": 40074,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 472,
+        "avgChatsPerMin": 96.1,
+        "highlightCount": 258,
+        "uniqueChatters": 1473
+      }
+    },
+    {
+      "broadcastId": "2026-12-17_vod-16722370",
+      "file": "data/broadcasts/2026-12-17_vod-16722370.json",
+      "date": "2026-12-17",
+      "startTime": "19:08:53",
+      "durationSec": 25833,
+      "title": "쑤마메 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "포켓몬 챔피언스",
+        "슈퍼 마리오 메이커 2"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16722370",
+      "summary": {
+        "avgViewers": 2645,
+        "peakViewers": 3274,
+        "totalChats": 38020,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 608,
+        "avgChatsPerMin": 88.3,
+        "highlightCount": 284,
+        "uniqueChatters": 1812
+      }
+    },
+    {
+      "broadcastId": "2026-12-15_vod-16690737",
+      "file": "data/broadcasts/2026-12-15_vod-16690737.json",
+      "date": "2026-12-15",
+      "startTime": "19:34:38",
+      "durationSec": 28082,
+      "title": "100만년만의 포켓몬 ㄷㄷㄷ",
+      "categories": [
+        "talk",
+        "포켓몬 챔피언스"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16690737",
+      "summary": {
+        "avgViewers": 2373,
+        "peakViewers": 2829,
+        "totalChats": 45742,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 614,
+        "avgChatsPerMin": 97.7,
+        "highlightCount": 290,
+        "uniqueChatters": 1548
+      }
+    },
+    {
+      "broadcastId": "2026-12-14_vod-16673881",
+      "file": "data/broadcasts/2026-12-14_vod-16673881.json",
+      "date": "2026-12-14",
+      "startTime": "19:32:31",
+      "durationSec": 23959,
+      "title": "100만년만의 포켓몬 ㄷㄷㄷ",
+      "categories": [
+        "talk",
+        "포켓몬 챔피언스"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16673881",
+      "summary": {
+        "avgViewers": 2699,
+        "peakViewers": 3073,
+        "totalChats": 39099,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 512,
+        "avgChatsPerMin": 97.9,
+        "highlightCount": 264,
+        "uniqueChatters": 1541
+      }
+    },
+    {
+      "broadcastId": "2026-12-12_vod-16639818",
+      "file": "data/broadcasts/2026-12-12_vod-16639818.json",
+      "date": "2026-12-12",
+      "startTime": "19:12:14",
+      "durationSec": 22704,
+      "title": "실크송 dlc ㄷㄷㄷㄷ",
+      "categories": [
+        "talk",
+        "할로우 나이트: 실크송"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16639818",
+      "summary": {
+        "avgViewers": 2075,
+        "peakViewers": 2320,
+        "totalChats": 19164,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 318,
+        "avgChatsPerMin": 50.6,
+        "highlightCount": 240,
+        "uniqueChatters": 902
+      }
+    },
+    {
+      "broadcastId": "2026-12-11_vod-16624362",
+      "file": "data/broadcasts/2026-12-11_vod-16624362.json",
+      "date": "2026-12-11",
+      "startTime": "19:00:41",
+      "durationSec": 28286,
+      "title": "몬스터헌터 와일즈 베타 ㄷㄷㄷㄷ",
+      "categories": [
+        "talk",
+        "몬스터 헌터 와일즈"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16624362",
+      "summary": {
+        "avgViewers": 1885,
+        "peakViewers": 2314,
+        "totalChats": 21455,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 278,
+        "avgChatsPerMin": 45.5,
+        "highlightCount": 311,
+        "uniqueChatters": 1060
+      }
+    },
+    {
+      "broadcastId": "2026-12-10_vod-16608464",
+      "file": "data/broadcasts/2026-12-10_vod-16608464.json",
+      "date": "2026-12-10",
+      "startTime": "20:00:04",
+      "durationSec": 25081,
+      "title": "물구나무 아저씨 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "종합 게임"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16608464",
+      "summary": {
+        "avgViewers": 2066,
+        "peakViewers": 2607,
+        "totalChats": 15246,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 450,
+        "avgChatsPerMin": 36.5,
+        "highlightCount": 219,
+        "uniqueChatters": 1063
+      }
+    },
+    {
+      "broadcastId": "2026-12-09_vod-16592696",
+      "file": "data/broadcasts/2026-12-09_vod-16592696.json",
+      "date": "2026-12-09",
+      "startTime": "19:08:10",
+      "durationSec": 29347,
+      "title": "천조개의 당근뽑기 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "쿼드릴리언 캐럿츠"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16592696",
+      "summary": {
+        "avgViewers": 2612,
+        "peakViewers": 3204,
+        "totalChats": 38374,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 492,
+        "avgChatsPerMin": 78.5,
+        "highlightCount": 333,
+        "uniqueChatters": 1416
+      }
+    },
+    {
+      "broadcastId": "2026-12-08_vod-16574685",
+      "file": "data/broadcasts/2026-12-08_vod-16574685.json",
+      "date": "2026-12-08",
+      "startTime": "19:32:19",
+      "durationSec": 21209,
+      "title": "무기모으기 RPG ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "트리즈 헤이트 유",
+        "종합 게임"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16574685",
+      "summary": {
+        "avgViewers": 2102,
+        "peakViewers": 2451,
+        "totalChats": 25288,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 416,
+        "avgChatsPerMin": 71.5,
+        "highlightCount": 246,
+        "uniqueChatters": 1063
+      }
+    },
+    {
+      "broadcastId": "2026-12-06_vod-16545585",
+      "file": "data/broadcasts/2026-12-06_vod-16545585.json",
+      "date": "2026-12-06",
+      "startTime": "19:59:37",
+      "durationSec": 24102,
+      "title": "그타 최후의날 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "GTA 6"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16545585",
+      "summary": {
+        "avgViewers": 1761,
+        "peakViewers": 2139,
+        "totalChats": 33881,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 622,
+        "avgChatsPerMin": 84.3,
+        "highlightCount": 261,
+        "uniqueChatters": 939
+      }
+    },
+    {
+      "broadcastId": "2026-12-05_vod-16528273",
+      "file": "data/broadcasts/2026-12-05_vod-16528273.json",
+      "date": "2026-12-05",
+      "startTime": "19:29:58",
+      "durationSec": 24366,
+      "title": "쥣띠에이 식스 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "GTA 6"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16528273",
+      "summary": {
+        "avgViewers": 1615,
+        "peakViewers": 1839,
+        "totalChats": 30240,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 408,
+        "avgChatsPerMin": 74.5,
+        "highlightCount": 261,
+        "uniqueChatters": 789
+      }
+    },
+    {
+      "broadcastId": "sample-touhou-ufo",
+      "file": "data/broadcasts/sample-touhou-ufo.json",
+      "date": "2026-10-13",
+      "startTime": "19:20:00",
+      "durationSec": 21925,
+      "title": "동방협회 인정받기 ㅇㅅㅇ;;;",
+      "categories": [
+        "talk",
+        "동방성련선 ~ Undefined Fantastic Object."
+      ],
+      "source": "sample_csv",
+      "videoNo": null,
+      "summary": {
+        "avgViewers": 2011,
+        "peakViewers": 2353,
+        "totalChats": 27198,
+        "totalIsEstimated": true,
+        "peakChatsPerMin": 442,
+        "avgChatsPerMin": 74.4,
+        "highlightCount": 437,
+        "uniqueChatters": null
+      }
+    }
+  ]
+}

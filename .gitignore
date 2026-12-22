@@ -1,0 +1,17 @@
+# 원시 녹화 로그 및 개인 환경 설정은 절대 GitHub에 올라가지 않도록 차단
+recordings/
+collector.env
+.env
+
+# 개인 임시 작업 메모 및 로컬 file:// 전용 번들 (GitHub Pages에서는 개별 JSON 사용)
+patch.json
+외부 표 다운 코드.txt
+커맨드 목록.txt
+data/local-bundle.js
+
+# Python 캐시 및 가상환경
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
