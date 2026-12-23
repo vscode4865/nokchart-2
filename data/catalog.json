@@ -4,8 +4,32 @@
     "id": "6e06f5e1907f17eff543abd06cb62891",
     "name": "녹두로"
   },
-  "updatedAt": "2026-12-22T20:57:49+09:00",
+  "updatedAt": "2026-12-24T02:11:09+09:00",
   "broadcasts": [
+    {
+      "broadcastId": "2026-12-23_19-31-27",
+      "file": "data/broadcasts/2026-12-23_19-31-27.json",
+      "date": "2026-12-23",
+      "startTime": "19:31:27",
+      "durationSec": 23609,
+      "title": "쓰뿌겜 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "스크랩스크랩"
+      ],
+      "source": "live",
+      "videoNo": "16818624",
+      "summary": {
+        "avgViewers": 2200,
+        "peakViewers": 3070,
+        "totalChats": 33817,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 718,
+        "avgChatsPerMin": 85.9,
+        "highlightCount": 254,
+        "uniqueChatters": 1700
+      }
+    },
     {
       "broadcastId": "2026-12-20_vod-16774147",
       "file": "data/broadcasts/2026-12-20_vod-16774147.json",
