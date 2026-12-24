@@ -4,8 +4,33 @@
     "id": "6e06f5e1907f17eff543abd06cb62891",
     "name": "녹두로"
   },
-  "updatedAt": "2026-12-24T02:11:09+09:00",
+  "updatedAt": "2026-12-25T03:15:16+09:00",
   "broadcasts": [
+    {
+      "broadcastId": "2026-12-24_19-55-22",
+      "file": "data/broadcasts/2026-12-24_19-55-22.json",
+      "date": "2026-12-24",
+      "startTime": "19:55:22",
+      "durationSec": 26038,
+      "title": "슈마메리크리스마스 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "종합 게임",
+        "슈퍼 마리오 메이커 2"
+      ],
+      "source": "live",
+      "videoNo": "16836794",
+      "summary": {
+        "avgViewers": 2528,
+        "peakViewers": 3107,
+        "totalChats": 35851,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 584,
+        "avgChatsPerMin": 82.6,
+        "highlightCount": 280,
+        "uniqueChatters": 1610
+      }
+    },
     {
       "broadcastId": "2026-12-23_19-31-27",
       "file": "data/broadcasts/2026-12-23_19-31-27.json",
