@@ -4,7 +4,7 @@
     "id": "6e06f5e1907f17eff543abd06cb62891",
     "name": "녹두로"
   },
-  "updatedAt": "2026-12-25T03:15:16+09:00",
+  "updatedAt": "2026-12-25T18:21:28+09:00",
   "broadcasts": [
     {
       "broadcastId": "2026-12-24_19-55-22",
@@ -69,8 +69,8 @@
       "source": "vod_backfill",
       "videoNo": "16774147",
       "summary": {
-        "avgViewers": 1781,
-        "peakViewers": 2338,
+        "avgViewers": 1648,
+        "peakViewers": 2434,
         "totalChats": 20488,
         "totalIsEstimated": false,
         "peakChatsPerMin": 468,
@@ -93,8 +93,8 @@
       "source": "vod_backfill",
       "videoNo": "16755301",
       "summary": {
-        "avgViewers": 2544,
-        "peakViewers": 3058,
+        "avgViewers": 2553,
+        "peakViewers": 3103,
         "totalChats": 40074,
         "totalIsEstimated": false,
         "peakChatsPerMin": 472,
@@ -118,8 +118,8 @@
       "source": "vod_backfill",
       "videoNo": "16722370",
       "summary": {
-        "avgViewers": 2645,
-        "peakViewers": 3274,
+        "avgViewers": 2649,
+        "peakViewers": 3314,
         "totalChats": 38020,
         "totalIsEstimated": false,
         "peakChatsPerMin": 608,
@@ -142,7 +142,7 @@
       "source": "vod_backfill",
       "videoNo": "16690737",
       "summary": {
-        "avgViewers": 2373,
+        "avgViewers": 2451,
         "peakViewers": 2829,
         "totalChats": 45742,
         "totalIsEstimated": false,
@@ -166,8 +166,8 @@
       "source": "vod_backfill",
       "videoNo": "16673881",
       "summary": {
-        "avgViewers": 2699,
-        "peakViewers": 3073,
+        "avgViewers": 2697,
+        "peakViewers": 3091,
         "totalChats": 39099,
         "totalIsEstimated": false,
         "peakChatsPerMin": 512,
@@ -190,8 +190,8 @@
       "source": "vod_backfill",
       "videoNo": "16639818",
       "summary": {
-        "avgViewers": 2075,
-        "peakViewers": 2320,
+        "avgViewers": 2067,
+        "peakViewers": 2327,
         "totalChats": 19164,
         "totalIsEstimated": false,
         "peakChatsPerMin": 318,
@@ -214,8 +214,8 @@
       "source": "vod_backfill",
       "videoNo": "16624362",
       "summary": {
-        "avgViewers": 1885,
-        "peakViewers": 2314,
+        "avgViewers": 1881,
+        "peakViewers": 2317,
         "totalChats": 21455,
         "totalIsEstimated": false,
         "peakChatsPerMin": 278,
@@ -238,8 +238,8 @@
       "source": "vod_backfill",
       "videoNo": "16608464",
       "summary": {
-        "avgViewers": 2066,
-        "peakViewers": 2607,
+        "avgViewers": 2061,
+        "peakViewers": 2609,
         "totalChats": 15246,
         "totalIsEstimated": false,
         "peakChatsPerMin": 450,
@@ -262,8 +262,8 @@
       "source": "vod_backfill",
       "videoNo": "16592696",
       "summary": {
-        "avgViewers": 2612,
-        "peakViewers": 3204,
+        "avgViewers": 2615,
+        "peakViewers": 3234,
         "totalChats": 38374,
         "totalIsEstimated": false,
         "peakChatsPerMin": 492,
@@ -287,8 +287,8 @@
       "source": "vod_backfill",
       "videoNo": "16574685",
       "summary": {
-        "avgViewers": 2102,
-        "peakViewers": 2451,
+        "avgViewers": 2106,
+        "peakViewers": 2481,
         "totalChats": 25288,
         "totalIsEstimated": false,
         "peakChatsPerMin": 416,
@@ -311,8 +311,8 @@
       "source": "vod_backfill",
       "videoNo": "16545585",
       "summary": {
-        "avgViewers": 1761,
-        "peakViewers": 2139,
+        "avgViewers": 1682,
+        "peakViewers": 2158,
         "totalChats": 33881,
         "totalIsEstimated": false,
         "peakChatsPerMin": 622,
@@ -335,14 +335,182 @@
       "source": "vod_backfill",
       "videoNo": "16528273",
       "summary": {
-        "avgViewers": 1615,
-        "peakViewers": 1839,
+        "avgViewers": 1606,
+        "peakViewers": 1870,
         "totalChats": 30240,
         "totalIsEstimated": false,
         "peakChatsPerMin": 408,
         "avgChatsPerMin": 74.5,
         "highlightCount": 261,
         "uniqueChatters": 789
+      }
+    },
+    {
+      "broadcastId": "2026-12-04_vod-16512820",
+      "file": "data/broadcasts/2026-12-04_vod-16512820.json",
+      "date": "2026-12-04",
+      "startTime": "19:09:52",
+      "durationSec": 30316,
+      "title": "쥣띠에이 식스 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "GTA 6"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16512820",
+      "summary": {
+        "avgViewers": 1791,
+        "peakViewers": 2261,
+        "totalChats": 34030,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 356,
+        "avgChatsPerMin": 67.4,
+        "highlightCount": 330,
+        "uniqueChatters": 975
+      }
+    },
+    {
+      "broadcastId": "2026-12-03_vod-16495940",
+      "file": "data/broadcasts/2026-12-03_vod-16495940.json",
+      "date": "2026-12-03",
+      "startTime": "19:08:27",
+      "durationSec": 28944,
+      "title": "쥣띠에이 식스 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "GTA 6"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16495940",
+      "summary": {
+        "avgViewers": 1766,
+        "peakViewers": 2103,
+        "totalChats": 29863,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 342,
+        "avgChatsPerMin": 61.9,
+        "highlightCount": 320,
+        "uniqueChatters": 992
+      }
+    },
+    {
+      "broadcastId": "2026-12-01_vod-16459754",
+      "file": "data/broadcasts/2026-12-01_vod-16459754.json",
+      "date": "2026-12-01",
+      "startTime": "19:00:57",
+      "durationSec": 24702,
+      "title": "2026년 12월 01일 1부 쥣띠에이 식스 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "GTA 6"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16459754",
+      "summary": {
+        "avgViewers": 1656,
+        "peakViewers": 2031,
+        "totalChats": 26132,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 422,
+        "avgChatsPerMin": 63.5,
+        "highlightCount": 214,
+        "uniqueChatters": 935
+      }
+    },
+    {
+      "broadcastId": "2026-11-29_vod-16432300",
+      "file": "data/broadcasts/2026-11-29_vod-16432300.json",
+      "date": "2026-11-29",
+      "startTime": "19:02:08",
+      "durationSec": 29087,
+      "title": "쥣띠에이 식스 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "GTA 6"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16432300",
+      "summary": {
+        "avgViewers": 1690,
+        "peakViewers": 2075,
+        "totalChats": 34141,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 520,
+        "avgChatsPerMin": 70.4,
+        "highlightCount": 298,
+        "uniqueChatters": 1046
+      }
+    },
+    {
+      "broadcastId": "2026-11-28_vod-16414537",
+      "file": "data/broadcasts/2026-11-28_vod-16414537.json",
+      "date": "2026-11-28",
+      "startTime": "19:12:12",
+      "durationSec": 26769,
+      "title": "바이스시티 명예시민 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "GTA 6"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16414537",
+      "summary": {
+        "avgViewers": 1742,
+        "peakViewers": 2069,
+        "totalChats": 33969,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 404,
+        "avgChatsPerMin": 76.1,
+        "highlightCount": 287,
+        "uniqueChatters": 1053
+      }
+    },
+    {
+      "broadcastId": "2026-11-26_vod-16382035",
+      "file": "data/broadcasts/2026-11-26_vod-16382035.json",
+      "date": "2026-11-26",
+      "startTime": "19:11:36",
+      "durationSec": 29184,
+      "title": "쥣띠에이 식스 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "GTA 6"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16382035",
+      "summary": {
+        "avgViewers": 1899,
+        "peakViewers": 2324,
+        "totalChats": 33738,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 432,
+        "avgChatsPerMin": 69.4,
+        "highlightCount": 311,
+        "uniqueChatters": 1051
+      }
+    },
+    {
+      "broadcastId": "2026-11-25_vod-16364873",
+      "file": "data/broadcasts/2026-11-25_vod-16364873.json",
+      "date": "2026-11-25",
+      "startTime": "19:10:41",
+      "durationSec": 26106,
+      "title": "쥣띠에이 식스 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "GTA 6"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16364873",
+      "summary": {
+        "avgViewers": 1700,
+        "peakViewers": 1958,
+        "totalChats": 34910,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 660,
+        "avgChatsPerMin": 80.2,
+        "highlightCount": 261,
+        "uniqueChatters": 1048
       }
     }
   ]
