@@ -4,8 +4,32 @@
     "id": "6e06f5e1907f17eff543abd06cb62891",
     "name": "녹두로"
   },
-  "updatedAt": "2026-12-25T19:14:44+09:00",
+  "updatedAt": "2026-12-26T02:50:41+09:00",
   "broadcasts": [
+    {
+      "broadcastId": "2026-12-25_19-37-21",
+      "file": "data/broadcasts/2026-12-25_19-37-21.json",
+      "date": "2026-12-25",
+      "startTime": "19:37:21",
+      "durationSec": 25737,
+      "title": "크리스마스특집 포킷먼!",
+      "categories": [
+        "talk",
+        "포켓몬 챔피언스"
+      ],
+      "source": "live",
+      "videoNo": "16855151",
+      "summary": {
+        "avgViewers": 2391,
+        "peakViewers": 2885,
+        "totalChats": 37324,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 512,
+        "avgChatsPerMin": 87.0,
+        "highlightCount": 255,
+        "uniqueChatters": 1401
+      }
+    },
     {
       "broadcastId": "2026-12-24_19-55-22",
       "file": "data/broadcasts/2026-12-24_19-55-22.json",
