@@ -90,11 +90,12 @@ def main() -> None:
 
     v = patched.get("summary", {}).get("viewers", {})
     logger.info(
-        "보정 완료: %s | 평균 시청자 %s명 / 최고 %s명 | 구간 %d개",
+        "보정 완료: %s | 평균 시청자 %s명 / 최고 %s명 | 제목·카테고리 구간 %d개 | 연령 변경 %d건",
         patched["broadcastId"],
         v.get("avg"),
         v.get("peak"),
         len(patched.get("segments", [])),
+        len(patched.get("ageChanges", [])),
     )
 
     if args.push:

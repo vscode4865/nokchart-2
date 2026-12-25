@@ -30,6 +30,81 @@ STOPWORDS = {
     "ㄲㅂ", "아", "어", "와", "오", "앗", "으", "음", "휴", "굿",
 }
 
+_REACTION_FILLERS = {
+    "아", "어", "오", "와", "우", "으", "음", "흠",
+    "헐", "앗", "엇", "엌", "에", "야", "잉", "네", "예",
+}
+_PUNCT_SPACE_RE = re.compile(r"[\s.,!~?？…·\-_'\"`()\[\]{}<>/\\|+*^=@#$%&:;]+")
+_SINGLE_JAMO_RE = re.compile(r"^[ㄱ-ㅎㅏ-ㅣ]$")
+_ELONGATED_BY_BASE = {
+    "캬": r"캬+[ㅑㅏ아]+",
+    "헉": r"허+어*억+",
+    "꺼억": r"꺼+어*억+",
+    "끄윽": r"끄+으*윽+",
+    "엥": r"에+엥+",
+    "뭣": r"뭐+어*엇+",
+}
+
+
+def _pattern_to_flexible_regex(pattern: str) -> str:
+    """반응 단어 패턴을 반복 문자('ㅋㅋㅋ', '???', 'ㄷㄷㄷ' 등)까지 매칭하는 정규식으로 변환합니다."""
+    collapsed: list[str] = []
+    for ch in pattern:
+        if not collapsed or collapsed[-1] != ch:
+            collapsed.append(ch)
+    parts: list[str] = []
+    for ch in collapsed:
+        if ch in ("?", "？"):
+            parts.append(r"[?？]+")
+        elif ch.isspace():
+            parts.append(r"\s*")
+        else:
+            parts.append(re.escape(ch) + "+")
+    return "".join(parts)
+
+
+def _build_reaction_strip_re(rx_rules: list[ReactionRule] | None) -> re.Pattern[str] | None:
+    """config.js의 reactions 패턴 목록으로부터 단독 반응 채팅 판별용 정규식을 컴파일합니다."""
+    if not rx_rules:
+        return None
+    raw_patterns: list[str] = []
+    for rule in rx_rules:
+        for pat in rule.patterns:
+            p = pat.strip()
+            if p:
+                raw_patterns.append(p)
+    if not raw_patterns:
+        return None
+
+    # 긴 패턴을 먼저 제거해 부분 매칭 잔여를 방지
+    unique_patterns = sorted(set(raw_patterns), key=len, reverse=True)
+    regex_parts: list[str] = []
+    for base, elongated in _ELONGATED_BY_BASE.items():
+        if base in unique_patterns:
+            regex_parts.append(elongated)
+    for pat in unique_patterns:
+        regex_parts.append(_pattern_to_flexible_regex(pat))
+
+    return re.compile("|".join(regex_parts), re.IGNORECASE)
+
+
+def _is_reaction_only_chat(text: str, strip_re: re.Pattern[str] | None) -> bool:
+    """이모티콘 없이 그래프 관리 반응 단어(+공백/기호/단순 감탄사)만으로 이루어진 채팅인지 판별합니다."""
+    if strip_re is None:
+        return False
+    if EMOTE_BRACKET_RE.search(text) or EMOTE_COLON_RE.search(text):
+        return False
+    if not strip_re.search(text):
+        return False
+    stripped = strip_re.sub(" ", text)
+    remainder = _PUNCT_SPACE_RE.sub("", stripped).strip().lower()
+    if not remainder or remainder in _REACTION_FILLERS:
+        return True
+    # 'ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅌ'처럼 긴 반응 연타 끝 오타 자모 1글자만 남은 경우도 단독 반응으로 처리
+    if len(text) - len(remainder) >= 4 and _SINGLE_JAMO_RE.fullmatch(remainder):
+        return True
+    return False
+
 
 def parse_tokens(text: str) -> list[dict[str, str]]:
     """채팅 텍스트를 일반 텍스트와 이모티콘 토큰으로 분리합니다."""
@@ -77,11 +152,14 @@ def _extract_highlights(
     real_times: list[str],
     chat_events: list[tuple[float, str, str | None]],
     enable_participant_count: bool,
+    rx_rules: list[ReactionRule] | None = None,
 ) -> list[dict[str, Any]]:
     """분당 채팅 시계열에서 급증 피크 구간을 찾고 구간별 대표 채팅 1~3줄을 추출합니다."""
     n = len(elapsed_sec)
     if n == 0 or not chat_events:
         return []
+
+    reaction_strip_re = _build_reaction_strip_re(rx_rules)
 
     positive = [c for c in chats_total if c > 0]
     if not positive:
@@ -167,7 +245,9 @@ def _extract_highlights(
             cleaned = text.strip()
             if not cleaned:
                 continue
-            # 단순 자음 도배("ㅋㅋㅋ")만 너무 압도하지 않도록 1글자 이하/초성만은 가중치 낮춤
+            # 반응 단어 그래프로 따로 관리하는 단독/단순 반응 채팅은 세로 그래프 라벨에서 제외
+            if _is_reaction_only_chat(cleaned, reaction_strip_re):
+                continue
             norm = _normalize_sample_key(cleaned)
             if not norm:
                 continue
@@ -337,6 +417,122 @@ def _build_segments(
     return segments
 
 
+def _build_age_changes(
+    meta_rows: list[dict[str, Any]],
+    duration_sec: int,
+    started_kst: datetime,
+    elapsed_sec: list[int],
+    viewers: list[int],
+    chats_total: list[int],
+    highlights: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """meta.jsonl에서 연령 제한(adult) 변경 이력을 제목·카테고리 구간과 별도로 집계합니다."""
+    adult_rows = [r for r in meta_rows if "adult" in r and r.get("adult") is not None]
+    if not adult_rows:
+        return []
+
+    raw_runs: list[dict[str, Any]] = []
+    for row in adult_rows:
+        sec = max(0, int(row.get("elapsedSec", 0)))
+        is_adult = bool(row.get("adult", False))
+        title = str(row.get("title") or "").strip() or "제목 없음"
+        category = str(row.get("category") or "").strip() or "카테고리 없음"
+        real_time = str(row.get("realTime") or "").strip()
+
+        if not raw_runs:
+            raw_runs.append(
+                {
+                    "startSec": sec,
+                    "endSec": sec,
+                    "adult": is_adult,
+                    "title": title,
+                    "category": category,
+                    "realTime": real_time,
+                }
+            )
+            continue
+
+        prev = raw_runs[-1]
+        if prev["adult"] == is_adult:
+            prev["endSec"] = sec
+        else:
+            prev["endSec"] = sec
+            raw_runs.append(
+                {
+                    "startSec": sec,
+                    "endSec": sec,
+                    "adult": is_adult,
+                    "title": title,
+                    "category": category,
+                    "realTime": real_time,
+                }
+            )
+
+    if raw_runs:
+        raw_runs[-1]["endSec"] = max(raw_runs[-1]["endSec"], duration_sec)
+
+    # 20초 미만 깜빡임 병합 후 동일 상태 연속 구간 재병합
+    deduped: list[dict[str, Any]] = []
+    for run in raw_runs:
+        if deduped and (run["endSec"] - run["startSec"]) < 20:
+            deduped[-1]["endSec"] = run["endSec"]
+            continue
+        if deduped and deduped[-1]["adult"] == run["adult"]:
+            deduped[-1]["endSec"] = run["endSec"]
+            continue
+        deduped.append(run)
+
+    # 방송 내내 연령 제한이 없었던 경우 빈 목록 반환
+    if not deduped or (len(deduped) == 1 and not deduped[0]["adult"]):
+        return []
+
+    # 시작 시점이 전체(False)였다면 첫 구간은 제외하고 실제 변경 시점부터 기록
+    kept_runs = deduped[1:] if not deduped[0]["adult"] else deduped
+
+    age_changes: list[dict[str, Any]] = []
+    for idx, run in enumerate(kept_runs):
+        s_start = int(run["startSec"])
+        s_end = int(run["endSec"])
+        is_adult = bool(run["adult"])
+        seg_viewers = [
+            viewers[i]
+            for i, sec in enumerate(elapsed_sec)
+            if s_start <= sec <= s_end and viewers[i] > 0
+        ]
+        seg_chats = [
+            chats_total[i]
+            for i, sec in enumerate(elapsed_sec)
+            if s_start <= sec <= s_end
+        ]
+        seg_hl_count = sum(1 for h in highlights if s_start <= h["peakSec"] <= s_end)
+        rt = run["realTime"] or (started_kst + timedelta(seconds=s_start)).strftime("%H:%M")
+        if is_adult and idx == 0 and s_start == 0:
+            label = "방송 시작부터 연령 제한 (19+)"
+        elif is_adult:
+            label = "연령 제한 설정 (19+)"
+        else:
+            label = "연령 제한 해제"
+
+        age_changes.append(
+            {
+                "startSec": s_start,
+                "endSec": s_end,
+                "durationSec": max(0, s_end - s_start),
+                "realTime": rt,
+                "adult": is_adult,
+                "label": label,
+                "title": run["title"],
+                "category": run["category"],
+                "avgViewers": int(round(sum(seg_viewers) / len(seg_viewers))) if seg_viewers else 0,
+                "peakViewers": max(seg_viewers) if seg_viewers else 0,
+                "avgChatsPerMin": round(sum(seg_chats) / len(seg_chats), 1) if seg_chats else 0.0,
+                "peakChatsPerMin": max(seg_chats) if seg_chats else 0,
+                "highlightCount": seg_hl_count,
+            }
+        )
+    return age_changes
+
+
 def analyze_session_data(
     *,
     broadcast_id: str,
@@ -346,6 +542,8 @@ def analyze_session_data(
     meta_rows: list[dict[str, Any]],
     chat_events: list[tuple[float, str, str | None]],
     video_no: str | None = None,
+    vod_parts: list[dict[str, Any]] | None = None,
+    min_duration_sec: int = 0,
     fallback_title: str = "",
     fallback_category: str = "카테고리 없음",
     source_note: str = "",
@@ -365,7 +563,15 @@ def analyze_session_data(
     chat_events_sorted = sorted(chat_events, key=lambda x: x[0])
     max_meta_sec = max((int(r.get("elapsedSec", 0)) for r in meta_rows), default=0)
     max_chat_sec = int(chat_events_sorted[-1][0]) if chat_events_sorted else 0
-    duration_sec = max(max_meta_sec, max_chat_sec, 10)
+    max_vod_sec = 0
+    if vod_parts:
+        for part in vod_parts:
+            if not isinstance(part, dict):
+                continue
+            p_start = max(0, int(part.get("startOffsetSec") or 0))
+            p_dur = max(0, int(part.get("durationSec") or 0))
+            max_vod_sec = max(max_vod_sec, p_start + p_dur)
+    duration_sec = max(max_meta_sec, max_chat_sec, max_vod_sec, max(0, int(min_duration_sec or 0)), 10)
 
     # 2. 10초 그리드 생성
     interval_sec = 10
@@ -434,12 +640,17 @@ def analyze_session_data(
         real_times=real_times,
         chat_events=chat_events_sorted,
         enable_participant_count=settings.enable_participant_count,
+        rx_rules=rx_rules,
     )
 
-    # 5. 구간별 요약
+    # 5. 구간별 요약 (제목·카테고리 구간과 연령 제한 변경 이력 분리 집계)
     if meta_rows:
         segments = _build_segments(meta_rows, duration_sec, elapsed_sec, viewers, chats_total, highlights)
+        age_changes = _build_age_changes(
+            meta_rows, duration_sec, started_kst, elapsed_sec, viewers, chats_total, highlights
+        )
     else:
+        age_changes = []
         seg_title = fallback_title or f"{date_str} 방송"
         segments = [
             {
@@ -511,6 +722,16 @@ def analyze_session_data(
             if eid in emote_urls:
                 broadcast_emote_urls[eid] = emote_urls[eid]
 
+    vod_obj: dict[str, Any] = {
+        "videoNo": str(video_no) if video_no else None,
+        "available": bool(video_no or (vod_parts and len(vod_parts) > 0)),
+    }
+    if vod_parts and len(vod_parts) > 1:
+        vod_obj["parts"] = vod_parts
+        if not vod_obj["videoNo"]:
+            first_vno = vod_parts[0].get("videoNo")
+            vod_obj["videoNo"] = str(first_vno) if first_vno else None
+
     doc: dict[str, Any] = {
         "schemaVersion": 2,
         "broadcastId": broadcast_id,
@@ -520,10 +741,7 @@ def analyze_session_data(
             "id": settings.channel_id,
             "name": settings.channel_name,
         },
-        "vod": {
-            "videoNo": str(video_no) if video_no else None,
-            "available": bool(video_no),
-        },
+        "vod": vod_obj,
         "startedAt": started_kst.isoformat(timespec="seconds"),
         "startTime": start_time_str,
         "durationSec": duration_sec,
@@ -564,6 +782,8 @@ def analyze_session_data(
         "topTokens": top_tokens,
         "topEmotes": top_emotes,
     }
+    if age_changes:
+        doc["ageChanges"] = age_changes
     if broadcast_emote_urls:
         doc["emoteUrls"] = broadcast_emote_urls
     if source_note:
@@ -637,6 +857,9 @@ def analyze_recording_dir(
             pass
 
     video_no = video_no_override or session_info.get("videoNo")
+    raw_vod_parts = session_info.get("vodParts")
+    vod_parts = raw_vod_parts if isinstance(raw_vod_parts, list) else None
+    min_duration_sec = int(session_info.get("durationSec") or 0)
     doc = analyze_session_data(
         broadcast_id=broadcast_id,
         started_at=started_at,
@@ -645,6 +868,8 @@ def analyze_recording_dir(
         meta_rows=meta_rows,
         chat_events=chat_events,
         video_no=str(video_no) if video_no else None,
+        vod_parts=vod_parts,
+        min_duration_sec=min_duration_sec,
         fallback_title=str(session_info.get("title") or ""),
         fallback_category=str(session_info.get("category") or "카테고리 없음"),
         source_note=str(session_info.get("sourceNote") or ""),

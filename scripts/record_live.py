@@ -162,6 +162,7 @@ async def record_one_broadcast(
         "startedAtMs": started_ms,
         "title": detail.title or initial_status.title,
         "category": detail.category or initial_status.category,
+        "adult": bool(detail.adult),
         "source": "live",
         "videoNo": None,
     }
@@ -246,6 +247,7 @@ async def record_one_broadcast(
 
     closed_since: float | None = None
     last_title = session_info["title"]
+    last_adult = bool(detail.adult)
     error_backoff = float(settings.live_poll_sec)
     ended_naturally = False
 
@@ -266,12 +268,22 @@ async def record_one_broadcast(
                         "title": st.title,
                         "category": st.category,
                         "categoryType": st.category_type,
+                        "adult": bool(st.adult),
                     }
                     meta_fh.write(json.dumps(meta_row, ensure_ascii=False, separators=(",", ":")) + "\n")
                     meta_fh.flush()
                     meta_count += 1
                     if st.title:
                         last_title = st.title
+                    if bool(st.adult) != last_adult:
+                        logger.info(
+                            "연령 제한 상태 변경 감지 [%s] 경과 %d분: %s -> %s",
+                            broadcast_id,
+                            now_s // 60,
+                            "연령 제한(19+)" if last_adult else "전체",
+                            "연령 제한(19+)" if st.adult else "전체",
+                        )
+                        last_adult = bool(st.adult)
 
                     if meta_count % 30 == 1:  # 약 5분마다 진행 로그
                         logger.info(

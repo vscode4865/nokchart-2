@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>녹차트 2 - 방송 상세 통계</title>
-  <link rel="stylesheet" href="assets/css/style.css" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20261225-age" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js" defer></script>
 </head>
@@ -39,6 +39,17 @@
         </div>
       </div>
       <div class="segment-grid" id="segmentGrid"></div>
+    </section>
+
+    <!-- 연령 제한 변경 이력 (기록이 있을 때만 표시) -->
+    <section class="card" id="ageChangesSection" style="display:none;">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">연령 제한 변경 이력 <span class="badge badge-age-on" id="ageChangesCountBadge"></span></h2>
+          <p class="card-desc">제목·카테고리 구간과 별도로 집계된 연령 제한(19+) 설정·해제 시점과 이후 구간 통계입니다. 카드를 클릭하면 해당 시점의 타임라인으로 이동합니다.</p>
+        </div>
+      </div>
+      <div class="segment-grid" id="ageChangesGrid"></div>
     </section>
 
     <!-- 시청자 수 그래프 -->
@@ -153,8 +164,8 @@
 
   <button type="button" class="scroll-top-btn" id="scrollTopBtn" aria-label="맨 위로 이동">↑</button>
 
-  <script src="assets/js/config.js"></script>
-  <script src="assets/js/common.js"></script>
-  <script src="assets/js/dashboard.js"></script>
+  <script src="assets/js/config.js?v=20261225-age"></script>
+  <script src="assets/js/common.js?v=20261225-age"></script>
+  <script src="assets/js/dashboard.js?v=20261225-age"></script>
 </body>
 </html>

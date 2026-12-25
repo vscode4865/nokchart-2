@@ -6,6 +6,7 @@ collector.env
 # 개인 임시 작업 메모 및 로컬 file:// 전용 번들 (GitHub Pages에서는 개별 JSON 사용)
 patch.json
 외부 표 다운 코드.txt
+치즈보드 표 다운 코드.txt
 커맨드 목록.txt
 data/local-bundle.js
 README.md
@@ -13,6 +14,7 @@ DEPLOY.md
 preview.bat
 record.bat
 patch.example.json
+SERVER_HANDOFF.md
 
 # Python 캐시 및 가상환경
 __pycache__/

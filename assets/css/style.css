@@ -200,6 +200,18 @@ button, input, select {
   border: 1px solid rgba(251, 191, 36, 0.35);
 }
 
+.badge-age-on {
+  background: rgba(243, 139, 168, 0.16);
+  color: #f38ba8;
+  border: 1px solid rgba(243, 139, 168, 0.4);
+}
+
+.badge-age-off {
+  background: rgba(166, 227, 161, 0.16);
+  color: #a6e3a1;
+  border: 1px solid rgba(166, 227, 161, 0.4);
+}
+
 /* 카드 / 섹션 */
 .card {
   background: var(--bg-elevated);
@@ -655,6 +667,26 @@ button, input, select {
 
 .segment-stats strong {
   color: var(--text);
+}
+
+.segment-card.is-age-on {
+  border-color: rgba(243, 139, 168, 0.35);
+}
+
+.segment-card.is-age-on.is-clickable:hover {
+  border-color: rgba(243, 139, 168, 0.72);
+}
+
+.segment-card.is-age-on .segment-time,
+.segment-card.is-age-on.is-clickable:hover .segment-jump-hint {
+  color: #f38ba8;
+}
+
+.age-card-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
 }
 
 /* 차트 영역 */

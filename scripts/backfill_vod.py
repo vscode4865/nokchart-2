@@ -8,6 +8,8 @@
 사용 예시:
   python scripts/backfill_vod.py 12345678
   python scripts/backfill_vod.py https://chzzk.naver.com/video/12345678 --push
+  # 방송 도중 끊겨 나뉜 다시보기 2개 이상을 하나의 타임라인으로 합쳐 복구
+  python scripts/backfill_vod.py 16459754 16461926 --patch patch.json
 """
 
 from __future__ import annotations
@@ -68,65 +70,188 @@ def _parse_vod_start(detail: dict) -> datetime:
 
 
 async def run_backfill(
-    video_input: str,
+    video_inputs: list[str],
     enable_push: bool,
     dry_run_push: bool,
     patch_path: Path | None = None,
 ) -> None:
     settings = load_settings()
-    video_no = extract_video_no(video_input)
+    video_nos: list[str] = []
+    for raw in video_inputs:
+        vno = extract_video_no(raw)
+        if vno not in video_nos:
+            video_nos.append(vno)
+
+    if not video_nos:
+        raise ValueError("최소 1개 이상의 다시보기 번호 또는 URL을 입력해야 합니다.")
+
+    # 여러 조각을 합칠 때도 같은 시청자 해시를 유지해 참여 인원 중복 집계를 방지
     session_salt = secrets.token_hex(16)
+    emote_urls: dict[str, str] = {}
+    fetched_parts: list[dict] = []
 
     async with httpx.AsyncClient(follow_redirects=True) as client:
-        logger.info("VOD(%s) 메타데이터 조회 중...", video_no)
-        detail = await fetch_video_detail(client, video_no)
+        for idx, vno in enumerate(video_nos, start=1):
+            logger.info("VOD(%s) [%d/%d] 메타데이터 조회 중...", vno, idx, len(video_nos))
+            detail = await fetch_video_detail(client, vno)
 
-        title = str(detail.get("videoTitle") or f"다시보기 {video_no}").strip()
-        category = str(detail.get("videoCategoryValue") or detail.get("videoCategory") or "카테고리 없음").strip()
-        started_at = _parse_vod_start(detail)
-        broadcast_id = f"{started_at.strftime('%Y-%m-%d')}_vod-{video_no}"
+            part_title = str(detail.get("videoTitle") or f"다시보기 {vno}").strip()
+            part_category = str(
+                detail.get("videoCategoryValue") or detail.get("videoCategory") or "카테고리 없음"
+            ).strip()
+            part_started = _parse_vod_start(detail)
+            part_duration = detail.get("duration")
+            part_duration_sec = int(part_duration) if isinstance(part_duration, (int, float)) and part_duration > 0 else None
+            part_chat_enabled = detail.get("videoChatEnabled")
 
-        logger.info("VOD 채팅 수집 시작: [%s] %s (%s)", broadcast_id, title, category)
+            logger.info(
+                "VOD 채팅 수집 시작 [%d/%d]: %s (%s, 시작 %s, 길이 %s초, 채팅지원=%s)",
+                idx,
+                len(video_nos),
+                part_title,
+                part_category,
+                part_started.strftime("%Y-%m-%d %H:%M:%S"),
+                part_duration_sec if part_duration_sec is not None else "?",
+                part_chat_enabled,
+            )
 
-        def on_progress(page: int, total: int) -> None:
-            logger.info("채팅 수집 진행 중... (%d페이지, 누적 %d건)", page, total)
+            def on_progress(page: int, total: int, _vno: str = vno) -> None:
+                logger.info("VOD(%s) 채팅 수집 진행 중... (%d페이지, 누적 %d건)", _vno, page, total)
 
-        emote_urls: dict[str, str] = {}
-        raw_chats = await fetch_vod_chats(
-            client=client,
-            video_no=video_no,
-            session_salt=session_salt,
-            enable_participant_count=settings.enable_participant_count,
-            progress_cb=on_progress,
-            emote_urls_out=emote_urls,
+            part_chats = await fetch_vod_chats(
+                client=client,
+                video_no=vno,
+                session_salt=session_salt,
+                enable_participant_count=settings.enable_participant_count,
+                progress_cb=on_progress,
+                emote_urls_out=emote_urls,
+            )
+            if not part_chats:
+                logger.warning(
+                    "VOD(%s)에서 수집된 다시보기 채팅이 0건입니다 (치지직 videoChatEnabled=%s). "
+                    "영상 길이(%s초)는 타임라인에 유지됩니다.",
+                    vno,
+                    part_chat_enabled,
+                    part_duration_sec,
+                )
+            fetched_parts.append(
+                {
+                    "videoNo": vno,
+                    "title": part_title,
+                    "category": part_category,
+                    "startedAt": part_started,
+                    "durationSec": part_duration_sec,
+                    "chatEnabled": bool(part_chat_enabled) if part_chat_enabled is not None else bool(part_chats),
+                    "chats": part_chats,
+                }
+            )
+
+    # 시작 시각 순으로 자동 정렬 (URL 순서를 거꾸로 입력해도 안전)
+    fetched_parts.sort(key=lambda p: p["startedAt"])
+
+    first = fetched_parts[0]
+    started_at: datetime = first["startedAt"]
+    primary_video_no: str = first["videoNo"]
+    title: str = first["title"]
+    category: str = first["category"]
+    broadcast_id = f"{started_at.strftime('%Y-%m-%d')}_vod-{primary_video_no}"
+
+    merged_chats: list[dict] = []
+    vod_parts_meta: list[dict] = []
+    prev_end_sec = 0
+
+    for idx, part in enumerate(fetched_parts):
+        if idx == 0:
+            offset_sec = 0
+        else:
+            raw_offset = int(round((part["startedAt"] - started_at).total_seconds()))
+            if raw_offset < prev_end_sec:
+                logger.warning(
+                    "VOD(%s) 시작 시각 차이(%ds)가 이전 조각 종료(%ds)보다 작아 직후(+10s)로 보정합니다.",
+                    part["videoNo"],
+                    raw_offset,
+                    prev_end_sec,
+                )
+                offset_sec = prev_end_sec + 10
+            else:
+                offset_sec = raw_offset
+
+        part_max_chat_sec = 0
+        for c in part["chats"]:
+            local_sec = max(0.0, float(c["offsetMs"]) / 1000.0)
+            if local_sec > part_max_chat_sec:
+                part_max_chat_sec = int(round(local_sec))
+            merged_chats.append(
+                {
+                    "offsetSec": round(offset_sec + local_sec, 2),
+                    "text": c["text"],
+                    "u": c.get("u"),
+                }
+            )
+
+        part_dur = part["durationSec"] or part_max_chat_sec
+        prev_end_sec = max(prev_end_sec, offset_sec + part_dur)
+        vod_parts_meta.append(
+            {
+                "videoNo": part["videoNo"],
+                "startOffsetSec": offset_sec,
+                "durationSec": part_dur,
+                "startedAt": part["startedAt"].isoformat(timespec="seconds"),
+                "chatCount": len(part["chats"]),
+            }
         )
 
-    logger.info("총 %d건의 다시보기 채팅 수집 완료 (이모지 URL %d종 확보). 원시 로그 저장 및 차트 생성 중...", len(raw_chats), len(emote_urls))
+    merged_chats.sort(key=lambda c: c["offsetSec"])
+
+    logger.info(
+        "총 %d건의 다시보기 채팅 수집 완료 (조각 %d개, 이모지 URL %d종 확보). 원시 로그 저장 및 차트 생성 중...",
+        len(merged_chats),
+        len(fetched_parts),
+        len(emote_urls),
+    )
 
     # 나중에 규칙이 바뀌어도 치지직 재접속 없이 analyze_recording.py --all 로 재집계할 수 있도록 원시 로그 캐싱
     session_dir = settings.log_dir / broadcast_id
     session_dir.mkdir(parents=True, exist_ok=True)
     started_ms = int(started_at.timestamp() * 1000)
-    source_note = "다시보기(VOD) 채팅으로 복구된 기록입니다. 치지직 VOD에는 10초별 실시간 시청자 수 기록이 포함되지 않습니다."
+    if len(fetched_parts) > 1:
+        part_ids_str = ", ".join(p["videoNo"] for p in fetched_parts)
+        empty_chat_parts = [p["videoNo"] for p in fetched_parts if len(p["chats"]) == 0]
+        source_note = (
+            f"방송 중 끊김으로 나뉜 다시보기 {len(fetched_parts)}건({part_ids_str})을 "
+            "하나의 타임라인으로 합쳐 복구한 기록입니다."
+        )
+        if empty_chat_parts:
+            source_note += (
+                f" (치지직 원본 다시보기 {', '.join(empty_chat_parts)}에는 다시보기 채팅이 제공되지 않아 "
+                "해당 구간은 채팅 데이터가 비어 있습니다.)"
+            )
+    else:
+        source_note = "다시보기(VOD) 채팅으로 복구된 기록입니다. 치지직 VOD에는 10초별 실시간 시청자 수 기록이 포함되지 않습니다."
+
     session_info = {
         "broadcastId": broadcast_id,
         "channelId": settings.channel_id,
         "channelName": settings.channel_name,
         "startedAt": started_at.isoformat(timespec="seconds"),
         "startedAtMs": started_ms,
+        "durationSec": prev_end_sec,
         "title": title,
         "category": category,
         "source": "vod_backfill",
-        "videoNo": video_no,
+        "videoNo": primary_video_no,
         "sourceNote": source_note,
     }
+    if len(vod_parts_meta) > 1:
+        session_info["vodParts"] = vod_parts_meta
+
     (session_dir / "session.json").write_text(
         json.dumps(session_info, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
     with (session_dir / "chat.jsonl").open("w", encoding="utf-8") as fh:
-        for c in raw_chats:
-            rec = {"e": round(c["offsetMs"] / 1000.0, 2), "t": c["text"]}
+        for c in merged_chats:
+            rec = {"e": c["offsetSec"], "t": c["text"]}
             if c.get("u"):
                 rec["u"] = c["u"]
             fh.write(json.dumps(rec, ensure_ascii=False, separators=(",", ":")) + "\n")
@@ -160,13 +285,17 @@ async def run_backfill(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="치지직 다시보기(VOD) 채팅을 녹차트 2 JSON으로 변환합니다.")
-    parser.add_argument("video", help="치지직 다시보기 번호 또는 URL (예: 12345678 또는 https://chzzk.naver.com/video/12345678)")
+    parser.add_argument(
+        "videos",
+        nargs="+",
+        help="치지직 다시보기 번호 또는 URL (끊긴 방송을 하나로 합칠 때는 공백으로 구분해 2개 이상 입력)",
+    )
     parser.add_argument("--patch", type=Path, default=None, help="시청자 수/구간 수동 보정 JSON 파일 경로 (예: patch.json)")
     parser.add_argument("--push", action="store_true", help="변환 후 GitHub에 자동 커밋/푸시")
     parser.add_argument("--dry-run-push", action="store_true", help="실제 git push 없이 대상만 확인")
     args = parser.parse_args()
 
-    asyncio.run(run_backfill(args.video, args.push, args.dry_run_push, patch_path=args.patch))
+    asyncio.run(run_backfill(args.videos, args.push, args.dry_run_push, patch_path=args.patch))
 
 
 if __name__ == "__main__":

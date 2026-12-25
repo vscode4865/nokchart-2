@@ -274,15 +274,15 @@ def load_settings(
         if r.get("key")
     ]
 
-    raw_log_dir = get_env("LOG_DIR", "recordings")
+    raw_log_dir = get_env("LOG_DIR", "recordings").strip() or "recordings"
     log_dir = Path(raw_log_dir)
     if not log_dir.is_absolute():
         log_dir = ROOT_DIR / log_dir
 
     return CollectorSettings(
         root_dir=ROOT_DIR,
-        channel_id=get_env("CHANNEL_ID", str(ch.get("id", ""))).strip(),
-        channel_name=get_env("CHANNEL_NAME", str(ch.get("name", "스트리머"))).strip(),
+        channel_id=(get_env("CHANNEL_ID", "").strip() or str(ch.get("id", "")).strip()),
+        channel_name=(get_env("CHANNEL_NAME", "").strip() or str(ch.get("name", "스트리머")).strip()),
         enable_participant_count=_parse_bool(
             get_env("ENABLE_PARTICIPANT_COUNT", ""),
             bool(feats.get("enableParticipantCount", True)),

@@ -57,6 +57,9 @@
     sourceBanner: document.getElementById("sourceBanner"),
     kpiGrid: document.getElementById("kpiGrid"),
     segmentGrid: document.getElementById("segmentGrid"),
+    ageChangesSection: document.getElementById("ageChangesSection"),
+    ageChangesCountBadge: document.getElementById("ageChangesCountBadge"),
+    ageChangesGrid: document.getElementById("ageChangesGrid"),
     viewerChart: document.getElementById("viewerChart"),
     viewerChartFallback: document.getElementById("viewerChartFallback"),
     chatChart: document.getElementById("chatChart"),
@@ -165,16 +168,47 @@
     state.pinnedHlIdx = null;
   }
 
+  function resolveVodTarget(d, elapsedSec) {
+    if (!d || !d.vod) return null;
+    const sec = Math.max(0, Math.floor(Number(elapsedSec) || 0));
+    const parts = Array.isArray(d.vod.parts) ? d.vod.parts.filter((p) => p && p.videoNo) : [];
+    if (parts.length > 0) {
+      let chosenIdx = 0;
+      for (let i = 0; i < parts.length; i++) {
+        if ((Number(parts[i].startOffsetSec) || 0) <= sec) {
+          chosenIdx = i;
+        }
+      }
+      const chosen = parts[chosenIdx];
+      const localSec = Math.max(0, sec - Math.floor(Number(chosen.startOffsetSec) || 0));
+      return {
+        videoNo: chosen.videoNo,
+        url: `https://chzzk.naver.com/video/${encodeURIComponent(chosen.videoNo)}?currentTime=${localSec}`,
+        partIndex: chosenIdx + 1,
+        totalParts: parts.length,
+      };
+    }
+    if (d.vod.videoNo) {
+      return {
+        videoNo: d.vod.videoNo,
+        url: `https://chzzk.naver.com/video/${encodeURIComponent(d.vod.videoNo)}?currentTime=${sec}`,
+        partIndex: 1,
+        totalParts: 1,
+      };
+    }
+    return null;
+  }
+
   function buildPopoverHtml(h, d, pinned) {
     const showParticipants = CFG.features.enableParticipantCount;
     const partLine =
       showParticipants && h.uniqueChatters !== null && h.uniqueChatters !== undefined
         ? `<br>참여 인원: <strong>${C.formatNumber(h.uniqueChatters)}명</strong>`
         : "";
-    const hasVod = Boolean(d && d.vod && d.vod.videoNo);
-    const vodUrl = hasVod
-      ? `https://chzzk.naver.com/video/${encodeURIComponent(d.vod.videoNo)}?currentTime=${Math.floor(h.startSec)}`
-      : "";
+    const vodTarget = resolveVodTarget(d, h.startSec);
+    const hasVod = Boolean(vodTarget);
+    const vodUrl = vodTarget ? vodTarget.url : "";
+    const partSuffix = vodTarget && vodTarget.totalParts > 1 ? ` (${vodTarget.partIndex}/${vodTarget.totalParts})` : "";
     const headerRow = pinned
       ? `<div class="vtl-popover-head">` +
           `<strong>${C.formatElapsed(h.startSec)} ~ ${C.formatElapsed(h.endSec)}</strong>` +
@@ -190,13 +224,13 @@
         .join("");
       const vodAction = hasVod
         ? `<div class="vtl-popover-actions">` +
-            `<a class="btn btn-primary btn-sm" href="${C.escapeHtml(vodUrl)}" target="_blank" rel="noopener noreferrer">다시보기 이동 ↗</a>` +
+            `<a class="btn btn-primary btn-sm" href="${C.escapeHtml(vodUrl)}" target="_blank" rel="noopener noreferrer">다시보기${partSuffix} 이동 ↗</a>` +
           `</div>`
         : "";
       return headerRow + (sampleHtml ? `<div class="vtl-popover-samples">${sampleHtml}</div>` : "") + vodAction;
     }
 
-    return headerRow + (hasVod ? `<br><span style="color:#89b4fa;">클릭하면 다시보기로 이동</span>` : "");
+    return headerRow + (hasVod ? `<br><span style="color:#89b4fa;">클릭하면 다시보기${partSuffix}로 이동</span>` : "");
   }
 
   function positionPopoverAt(pop, clientX, clientY) {
@@ -423,8 +457,53 @@
     });
   }
 
+  function renderAgeChanges(d) {
+    if (!els.ageChangesSection || !els.ageChangesGrid) return;
+    const list = Array.isArray(d.ageChanges) ? d.ageChanges : [];
+    if (list.length === 0) {
+      els.ageChangesSection.style.display = "none";
+      return;
+    }
+    els.ageChangesSection.style.display = "";
+    if (els.ageChangesCountBadge) {
+      els.ageChangesCountBadge.textContent = `${list.length}건`;
+    }
+
+    els.ageChangesGrid.innerHTML = list
+      .map((item) => {
+        const isAdult = Boolean(item.adult);
+        const badgeCls = isAdult ? "badge-age-on" : "badge-age-off";
+        const cardCls = isAdult ? "is-age-on" : "";
+        const label = item.label || (isAdult ? "연령 제한 설정 (19+)" : "연령 제한 해제");
+        const rtText = item.realTime ? ` · ${C.escapeHtml(item.realTime)}` : "";
+        const catAndTitle = [item.category, item.title].filter(Boolean).join(" · ");
+        return (
+          `<button type="button" class="segment-card is-clickable ${cardCls}" data-jump-sec="${item.startSec}" title="클릭하면 해당 시점 타임라인으로 이동">` +
+            `<div class="segment-head">` +
+              `<div class="segment-time">${C.formatElapsed(item.startSec)} ~ ${C.formatElapsed(item.endSec)} (${C.formatDuration(item.durationSec)})${rtText}</div>` +
+              `<span class="segment-jump-hint">타임라인 ↓</span>` +
+            `</div>` +
+            `<div class="age-card-status"><span class="badge ${badgeCls}">${C.escapeHtml(label)}</span></div>` +
+            `<div class="segment-title">${C.escapeHtml(catAndTitle || "방송 정보 없음")}</div>` +
+            `<div class="segment-stats">` +
+              `<span>평균 시청자 <strong>${C.formatNumber(item.avgViewers)}명</strong></span>` +
+              `<span>최고 시청자 <strong>${C.formatNumber(item.peakViewers)}명</strong></span>` +
+              `<span>분당 평균 채팅 <strong>${C.formatNumber(item.avgChatsPerMin)}개</strong></span>` +
+              `<span>하이라이트 <strong>${C.formatNumber(item.highlightCount)}개</strong></span>` +
+            `</div>` +
+          `</button>`
+        );
+      })
+      .join("");
+
+    els.ageChangesGrid.querySelectorAll(".segment-card.is-clickable").forEach((btn) => {
+      btn.addEventListener("click", () => jumpToSec(Number(btn.dataset.jumpSec)));
+    });
+  }
+
   function buildSegmentAnnotations(d) {
     const segs = Array.isArray(d.segments) ? d.segments : [];
+    const ageChanges = Array.isArray(d.ageChanges) ? d.ageChanges : [];
     const annotations = {};
     const mobile = isMobileViewport();
     const totalPoints = Math.max(1, d.timeline.elapsedSec.length - 1);
@@ -452,6 +531,35 @@
         padding: mobile ? 4 : 6,
         xAdjust: nearRight ? -4 : 4,
         yAdjust: (idx % 3) * (mobile ? 20 : 28) + 8,
+      };
+    });
+    ageChanges.forEach((a, idx) => {
+      const closestIndex = getClosestIndex(d.timeline.elapsedSec, a.startSec);
+      const isAdult = Boolean(a.adult);
+      const labelText = isAdult ? "[19+ 연령 제한]" : "[연령 제한 해제]";
+      const nearRight = closestIndex / totalPoints > 0.72;
+      const strokeColor = isAdult ? "rgba(243, 139, 168, 0.85)" : "rgba(148, 226, 213, 0.85)";
+      const textColor = isAdult ? "#f38ba8" : "#94e2d5";
+      annotations[`age_line_${idx}`] = {
+        type: "line",
+        xMin: closestIndex,
+        xMax: closestIndex,
+        borderColor: strokeColor,
+        borderWidth: 2,
+        borderDash: [4, 4],
+      };
+      annotations[`age_label_${idx}`] = {
+        type: "label",
+        xValue: closestIndex,
+        yValue: (ctx) => ctx.chart?.scales?.y?.max || 0,
+        content: labelText,
+        position: { x: nearRight ? "end" : "start", y: "start" },
+        backgroundColor: "rgba(24, 24, 37, 0.92)",
+        color: textColor,
+        font: { size: mobile ? 10 : 11.5, weight: "bold", family: "'Malgun Gothic', sans-serif" },
+        padding: mobile ? 4 : 5,
+        xAdjust: nearRight ? -4 : 4,
+        yAdjust: ((segs.length + idx) % 3) * (mobile ? 20 : 28) + (mobile ? 26 : 36),
       };
     });
     return annotations;
@@ -1190,9 +1298,10 @@
         return;
       }
 
-      if (state.data.vod && state.data.vod.videoNo) {
+      const vodTarget = resolveVodTarget(state.data, item.h.startSec);
+      if (vodTarget) {
         window.open(
-          `https://chzzk.naver.com/video/${encodeURIComponent(state.data.vod.videoNo)}?currentTime=${Math.floor(item.h.startSec)}`,
+          vodTarget.url,
           "_blank",
           "noopener,noreferrer"
         );
@@ -1761,6 +1870,7 @@
 
       renderHeaderAndKpis(data);
       renderSegments(data);
+      renderAgeChanges(data);
       renderViewerChart(data);
       renderChatChart(data);
       renderTopTokensAndEmotes(data);
