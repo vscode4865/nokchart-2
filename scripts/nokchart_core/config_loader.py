@@ -245,6 +245,18 @@ class CollectorSettings:
     log_dir: Path = field(default_factory=lambda: ROOT_DIR / "recordings")
     delete_raw_after_analyze: bool = False
     rebuild_local_bundle: bool = True
+    # 19+ / 채팅 공백 구간 방송 종료 후 VOD 채팅 자동 보충 설정
+    vod_chat_backfill_enabled: bool = True
+    vod_chat_gap_sec: int = 180
+    vod_chat_retry_count: int = 3
+    vod_chat_retry_delay_sec: int = 180
+    # 이메일(SMTP) 장애·복구 알림 설정
+    alert_email_to: str = ""
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 465
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
 
 
 def load_settings(
@@ -301,4 +313,14 @@ def load_settings(
         log_dir=log_dir,
         delete_raw_after_analyze=_parse_bool(get_env("DELETE_RAW_AFTER_ANALYZE", ""), False),
         rebuild_local_bundle=_parse_bool(get_env("REBUILD_LOCAL_BUNDLE", ""), True),
+        vod_chat_backfill_enabled=_parse_bool(get_env("VOD_CHAT_BACKFILL_ENABLED", ""), True),
+        vod_chat_gap_sec=_parse_int(get_env("VOD_CHAT_GAP_SEC", ""), 180, min_val=60),
+        vod_chat_retry_count=_parse_int(get_env("VOD_CHAT_RETRY_COUNT", ""), 3, min_val=1),
+        vod_chat_retry_delay_sec=_parse_int(get_env("VOD_CHAT_RETRY_DELAY_SEC", ""), 180, min_val=10),
+        alert_email_to=get_env("ALERT_EMAIL_TO", "").strip(),
+        smtp_host=get_env("SMTP_HOST", "smtp.gmail.com").strip() or "smtp.gmail.com",
+        smtp_port=_parse_int(get_env("SMTP_PORT", ""), 465, min_val=1),
+        smtp_user=get_env("SMTP_USER", "").strip(),
+        smtp_password=get_env("SMTP_PASSWORD", "").strip(),
+        smtp_from=get_env("SMTP_FROM", "").strip(),
     )

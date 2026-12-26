@@ -46,9 +46,16 @@ from scripts.nokchart_core.chzzk_api import (
     fetch_live_detail,
     fetch_live_status,
     fetch_recent_videos,
+    fetch_vod_chats,
 )
 from scripts.nokchart_core.config_loader import CollectorSettings, load_settings
+from scripts.nokchart_core.notifier import is_email_configured, send_alert_email
 from scripts.nokchart_core.publisher import publish_data_to_git
+from scripts.nokchart_core.vod_gap_filler import (
+    detect_chat_gaps,
+    format_gaps_korean,
+    merge_live_and_vod_gap_chats,
+)
 
 logging.basicConfig(
     level=logging.INFO,
@@ -321,7 +328,8 @@ async def record_one_broadcast(
                                 pass
                         start_chat_task(active_chat_cid)
                     # 4단계 Watchdog: chat_task가 예기치 않게 종료되었으면 즉시 자동 재기동
-                    elif active_chat_cid and (chat_task is None or chat_task.done()):
+                    # (단, 성인 제한 방송으로 chatChannelId가 숨겨진 상태에서는 불필요한 재기동 생략)
+                    elif active_chat_cid and not (st.adult and not st.chat_channel_id) and (chat_task is None or chat_task.done()):
                         dead_err = None
                         if chat_task is not None and not chat_task.cancelled():
                             try:
@@ -417,6 +425,131 @@ async def record_one_broadcast(
             session_file.write_text(json.dumps(session_info, ensure_ascii=False, indent=2), encoding="utf-8")
             logger.info("다시보기(VOD) 자동 연결 완료: videoNo=%s", video_no)
 
+    # 아이디어 1: 19+ 성인 제한 또는 통신 장애로 채팅 공백이 생긴 경우 VOD 채팅으로 자동 보충
+    recorded_meta_rows: list[dict[str, Any]] = []
+    if meta_file.exists():
+        for line in meta_file.read_text(encoding="utf-8").splitlines():
+            s = line.strip()
+            if not s:
+                continue
+            try:
+                recorded_meta_rows.append(json.loads(s))
+            except Exception:
+                continue
+
+    recorded_chat_recs: list[dict[str, Any]] = []
+    if chat_file.exists():
+        for line in chat_file.read_text(encoding="utf-8").splitlines():
+            s = line.strip()
+            if not s:
+                continue
+            try:
+                recorded_chat_recs.append(json.loads(s))
+            except Exception:
+                continue
+
+    initial_chat_times = [float(r.get("e", 0.0)) for r in recorded_chat_recs]
+    initial_gaps, had_adult_segment = detect_chat_gaps(
+        recorded_meta_rows,
+        initial_chat_times,
+        gap_sec=float(settings.vod_chat_gap_sec),
+    )
+    remaining_gaps = list(initial_gaps)
+    vod_added_count = 0
+    vod_backfill_error = ""
+
+    if settings.vod_chat_backfill_enabled and initial_gaps and not global_stop.is_set():
+        logger.warning(
+            "채팅 공백 감지 [%s] (19+ 포함=%s, 공백=%s) - VOD 채팅 자동 보충을 시도합니다.",
+            broadcast_id,
+            had_adult_segment,
+            format_gaps_korean(initial_gaps),
+        )
+        max_tries = max(1, settings.vod_chat_retry_count)
+        for attempt in range(1, max_tries + 1):
+            if global_stop.is_set():
+                break
+            if not video_no:
+                video_no = await _find_matching_vod(client, settings.channel_id, started_at, last_title)
+                if video_no:
+                    session_info["videoNo"] = video_no
+                    session_file.write_text(
+                        json.dumps(session_info, ensure_ascii=False, indent=2),
+                        encoding="utf-8",
+                    )
+                    logger.info("재시도 %d/%d에서 다시보기(VOD) 연결 완료: videoNo=%s", attempt, max_tries, video_no)
+
+            if video_no:
+                try:
+                    vod_chats = await fetch_vod_chats(
+                        client=client,
+                        video_no=video_no,
+                        session_salt=session_salt,
+                        enable_participant_count=settings.enable_participant_count,
+                        emote_urls_out=session_emote_urls,
+                    )
+                    if vod_chats:
+                        merged_recs, added_n = merge_live_and_vod_gap_chats(
+                            recorded_chat_recs,
+                            vod_chats,
+                            initial_gaps,
+                        )
+                        if added_n > 0:
+                            backup_chat = session_dir / "chat.live.bak.jsonl"
+                            if not backup_chat.exists() and chat_file.exists():
+                                shutil.copy2(chat_file, backup_chat)
+                            with chat_file.open("w", encoding="utf-8") as wfh:
+                                for rec in merged_recs:
+                                    wfh.write(json.dumps(rec, ensure_ascii=False, separators=(",", ":")) + "\n")
+                            recorded_chat_recs = merged_recs
+                            vod_added_count = added_n
+                            chat_count = len(merged_recs)
+                            remaining_gaps, _ = detect_chat_gaps(
+                                recorded_meta_rows,
+                                [float(r.get("e", 0.0)) for r in merged_recs],
+                                gap_sec=float(settings.vod_chat_gap_sec),
+                            )
+                            vod_backfill_error = ""
+                            logger.info(
+                                "VOD(%s) 채팅 공백 보충 성공: +%d건 병합 (잔여 공백=%s)",
+                                video_no,
+                                added_n,
+                                format_gaps_korean(remaining_gaps),
+                            )
+                            if not remaining_gaps:
+                                break
+                        else:
+                            vod_backfill_error = f"VOD({video_no}) 채팅 {len(vod_chats)}건 중 공백 구간에 해당하는 새 채팅이 없었습니다."
+                    else:
+                        vod_backfill_error = f"VOD({video_no})에서 수집된 채팅이 0건입니다 (성인 잠금 또는 다시보기 채팅 미생성)."
+                except Exception as exc:
+                    vod_backfill_error = f"VOD({video_no}) 채팅 조회 오류: {exc}"
+                    logger.warning("VOD 채팅 보충 시도 %d/%d 실패: %s", attempt, max_tries, exc)
+            else:
+                vod_backfill_error = "방송 종료 후 일치하는 다시보기(VOD)를 찾지 못했습니다."
+
+            if attempt < max_tries and not global_stop.is_set():
+                logger.info(
+                    "VOD 채팅 보충 %d/%d 미완료(%s) - %d초 후 재시도합니다.",
+                    attempt,
+                    max_tries,
+                    vod_backfill_error,
+                    settings.vod_chat_retry_delay_sec,
+                )
+                if await _sleep_or_stop(global_stop, settings.vod_chat_retry_delay_sec):
+                    break
+
+        if vod_added_count > 0:
+            note_msg = (
+                "성인 제한(19+) 또는 실시간 채팅 공백 구간의 채팅을 다시보기(VOD)로 자동 보충했습니다."
+                if had_adult_segment
+                else "실시간 채팅 공백 구간의 채팅을 다시보기(VOD)로 자동 보충했습니다."
+            )
+            prev_note = str(session_info.get("sourceNote") or "").strip()
+            if note_msg not in prev_note:
+                session_info["sourceNote"] = f"{prev_note} · {note_msg}".strip(" ·")
+            session_file.write_text(json.dumps(session_info, ensure_ascii=False, indent=2), encoding="utf-8")
+
     if session_emote_urls:
         emotes_file.write_text(
             json.dumps(session_emote_urls, ensure_ascii=False, indent=2, sort_keys=True),
@@ -434,9 +567,51 @@ async def record_one_broadcast(
         doc["summary"]["chat"]["total"],
     )
 
+    push_ok = True
     if enable_push:
         msg = f"data: {doc['date']} 방송 기록 추가 ({doc['title'][:40]})"
-        publish_data_to_git(settings, touched, msg, dry_run=dry_run_push)
+        push_ok = publish_data_to_git(settings, touched, msg, dry_run=dry_run_push)
+
+    # 아이디어 4: 이메일 알림 (공백 미복구 / 19+ 자동 보충 완료 / GitHub 푸시 실패 시)
+    vod_link = f"https://chzzk.naver.com/video/{video_no}" if video_no else "미연결"
+    if remaining_gaps:
+        subj = f"[녹차트 2 주의] {doc['date']} 방송 채팅 공백 미복구 ({doc['title'][:25]})"
+        body = (
+            f"방송 ID: {doc['broadcastId']}\n"
+            f"제목: {doc['title']}\n"
+            f"성인 제한(19+) 구간 포함: {'예' if had_adult_segment else '아니오'}\n"
+            f"다시보기(VOD): {vod_link}\n"
+            f"감지된 초기 공백: {format_gaps_korean(initial_gaps)}\n"
+            f"VOD 자동 보충 추가: {vod_added_count:,}건\n"
+            f"미복구 잔여 공백: {format_gaps_korean(remaining_gaps)}\n"
+            f"실패 사유: {vod_backfill_error or 'VOD 채팅으로 공백을 완전히 채우지 못했습니다.'}\n"
+            f"현재 집계: 평균 시청자 {doc['summary']['viewers']['avg']:,}명 / 최고 {doc['summary']['viewers']['peak']:,}명 / 총 채팅 {doc['summary']['chat']['total']:,}건\n"
+            f"GitHub 푸시: {'성공' if push_ok else '실패'}\n"
+        )
+        send_alert_email(settings, subj, body)
+    elif vod_added_count > 0:
+        subj = f"[녹차트 2 안내] {doc['date']} 방송 채팅 공백 VOD 자동 보충 완료 (+{vod_added_count:,}건)"
+        body = (
+            f"방송 ID: {doc['broadcastId']}\n"
+            f"제목: {doc['title']}\n"
+            f"성인 제한(19+) 구간 포함: {'예' if had_adult_segment else '아니오'}\n"
+            f"다시보기(VOD): {vod_link}\n"
+            f"자동 보충된 공백 구간: {format_gaps_korean(initial_gaps)}\n"
+            f"보충된 채팅 수: {vod_added_count:,}건 (최종 총 채팅 {doc['summary']['chat']['total']:,}건)\n"
+            f"시청자 수(실시간 10초): 평균 {doc['summary']['viewers']['avg']:,}명 / 최고 {doc['summary']['viewers']['peak']:,}명\n"
+            f"GitHub 푸시: {'성공' if push_ok else '실패'}\n"
+        )
+        send_alert_email(settings, subj, body)
+
+    if enable_push and not dry_run_push and not push_ok:
+        subj = f"[녹차트 2 오류] {doc['date']} 방송 GitHub 자동 푸시 실패"
+        body = (
+            f"방송 기록은 서버에 안전하게 저장되었으나 GitHub 푸시에 실패했습니다.\n\n"
+            f"방송 ID: {doc['broadcastId']}\n"
+            f"제목: {doc['title']}\n"
+            f"확인 방법: 서버 SSH 접속 후 cd /home/ubuntu/nokchart-2 && git status / git pull --rebase origin main / git push origin main\n"
+        )
+        send_alert_email(settings, subj, body)
 
     if settings.delete_raw_after_analyze:
         shutil.rmtree(session_dir, ignore_errors=True)
@@ -476,7 +651,7 @@ async def run_collector(
 
     mode_label = "24시간 상시 감시(daemon)" if daemon else "1회 기록(once)"
     logger.info(
-        "녹차트 2 수집기 시작 | 채널: %s (%s) | 모드: %s | 대기 폴링: %ds (±%ds) | 방송 중: %ds | 자동 푸시: %s",
+        "녹차트 2 수집기 시작 | 채널: %s (%s) | 모드: %s | 대기 폴링: %ds (±%ds) | 방송 중: %ds | 자동 푸시: %s | VOD 공백 보충: %s | 이메일 알림: %s",
         settings.channel_name,
         settings.channel_id,
         mode_label,
@@ -484,6 +659,8 @@ async def run_collector(
         settings.idle_jitter_sec,
         settings.live_poll_sec,
         "ON" if enable_push else "OFF",
+        "ON" if settings.vod_chat_backfill_enabled else "OFF",
+        f"ON ({settings.alert_email_to})" if is_email_configured(settings) else "OFF",
     )
 
     error_backoff = 60.0
@@ -542,9 +719,25 @@ def main() -> None:
     parser.add_argument("--channel", type=str, default=None, help="임시 테스트용 치지직 채널 ID (config.js를 건드리지 않음)")
     parser.add_argument("--name", type=str, default=None, help="임시 테스트용 채널 표시 이름")
     parser.add_argument("--env", type=Path, default=None, help="사용자 지정 collector.env 경로")
+    parser.add_argument("--test-email", action="store_true", help="collector.env 이메일 설정으로 테스트 메일 1통 발송 후 종료")
     args = parser.parse_args()
 
     settings = load_settings(env_path=args.env) if args.env else load_settings()
+    if args.test_email:
+        if not is_email_configured(settings):
+            logger.error("collector.env에 ALERT_EMAIL_TO와 SMTP_PASSWORD가 설정되어 있지 않습니다.")
+            sys.exit(1)
+        ok = send_alert_email(
+            settings,
+            "[녹차트 2 테스트] 이메일 알림 설정이 정상 작동합니다",
+            (
+                f"녹차트 2 수집기 이메일 알림 테스트 메일입니다.\n"
+                f"대상 채널: {settings.channel_name} ({settings.channel_id})\n"
+                f"수신 주소: {settings.alert_email_to}\n"
+                f"SMTP 서버: {settings.smtp_host}:{settings.smtp_port}\n"
+            ),
+        )
+        sys.exit(0 if ok else 1)
     if args.channel:
         settings.channel_id = args.channel.strip()
     if args.name:
