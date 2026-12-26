@@ -204,6 +204,15 @@ def _parse_int(val: str | None, default: int, min_val: int = 1) -> int:
         return default
 
 
+def _parse_float(val: str | None, default: float, min_val: float = 0.0) -> float:
+    if val is None or val == "":
+        return default
+    try:
+        return max(min_val, float(val.strip()))
+    except ValueError:
+        return default
+
+
 def _parse_quiet_hours(val: str | None) -> tuple[int, int] | None:
     """'05-12' 형식의 비방송 시간대(시, KST)를 파싱합니다."""
     if not val or not val.strip():
@@ -257,6 +266,8 @@ class CollectorSettings:
     smtp_user: str = ""
     smtp_password: str = ""
     smtp_from: str = ""
+    # 서버 디스크 사용량 경보 기준 (GB, 0이면 비활성화)
+    disk_alert_used_gb: float = 15.0
 
 
 def load_settings(
@@ -323,4 +334,5 @@ def load_settings(
         smtp_user=get_env("SMTP_USER", "").strip(),
         smtp_password=get_env("SMTP_PASSWORD", "").strip(),
         smtp_from=get_env("SMTP_FROM", "").strip(),
+        disk_alert_used_gb=_parse_float(get_env("DISK_ALERT_USED_GB", ""), 15.0, min_val=0.0),
     )

@@ -25,11 +25,12 @@ class AlertThrottler:
         self.cooldown_sec = max(0.0, float(cooldown_sec))
         self._last_sent: dict[str, float] = {}
 
-    def can_send(self, category: str) -> bool:
+    def can_send(self, category: str, cooldown_sec: float | None = None) -> bool:
         prev = self._last_sent.get(category)
         if prev is None:
             return True
-        return (time.monotonic() - prev) >= self.cooldown_sec
+        limit = self.cooldown_sec if cooldown_sec is None else max(0.0, float(cooldown_sec))
+        return (time.monotonic() - prev) >= limit
 
     def send(
         self,
@@ -37,8 +38,10 @@ class AlertThrottler:
         category: str,
         subject: str,
         body: str,
+        *,
+        cooldown_sec: float | None = None,
     ) -> bool:
-        if not self.can_send(category):
+        if not self.can_send(category, cooldown_sec=cooldown_sec):
             logger.debug("경보 쿨다운 중(category=%s) - 이메일 발송 생략", category)
             return False
         ok = send_alert_email(settings, subject, body)

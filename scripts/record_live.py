@@ -132,6 +132,84 @@ async def _sleep_or_stop(stop_event: asyncio.Event, seconds: float) -> bool:
         return False
 
 
+def _dir_size_mb(path: Path) -> float:
+    if not path.exists():
+        return 0.0
+    total = 0
+    try:
+        for p in path.rglob("*"):
+            if p.is_file():
+                try:
+                    total += p.stat().st_size
+                except OSError:
+                    pass
+    except OSError:
+        pass
+    return total / (1024 * 1024)
+
+
+def _check_disk_usage_and_alert(
+    settings: CollectorSettings,
+    throttler: AlertThrottler,
+    *,
+    force_log: bool = False,
+) -> float | None:
+    """현재 파티션의 디스크 사용량(GB)이 기준치를 넘으면 하루 최대 1회 이메일 경보를 보냅니다."""
+    threshold_gb = float(settings.disk_alert_used_gb or 0.0)
+    if threshold_gb <= 0:
+        return None
+    try:
+        usage = shutil.disk_usage(settings.root_dir)
+    except OSError as exc:
+        logger.warning("디스크 사용량 확인 실패: %s", exc)
+        return None
+
+    gib = 1024 ** 3
+    used_gb = usage.used / gib
+    total_gb = usage.total / gib
+    free_gb = usage.free / gib
+    used_pct = (usage.used / usage.total * 100.0) if usage.total else 0.0
+
+    if force_log:
+        logger.info(
+            "디스크 사용량 확인: %.2f GB / %.2f GB (%.1f%%, 남은 공간 %.2f GB | 경보 기준 %.1f GB)",
+            used_gb,
+            total_gb,
+            used_pct,
+            free_gb,
+            threshold_gb,
+        )
+
+    if used_gb >= threshold_gb:
+        logger.warning(
+            "디스크 사용량 경보 기준 초과: %.2f GB >= %.1f GB (남은 공간 %.2f GB)",
+            used_gb,
+            threshold_gb,
+            free_gb,
+        )
+        rec_mb = _dir_size_mb(settings.log_dir)
+        data_mb = _dir_size_mb(settings.root_dir / "data")
+        throttler.send(
+            settings,
+            "disk_usage",
+            f"[녹차트 2 주의] 서버 디스크 사용량 {used_gb:.1f}GB 초과 (기준 {threshold_gb:.0f}GB)",
+            (
+                f"서버 디스크 사용량이 설정된 경보 기준({threshold_gb:.1f} GB)을 초과했습니다.\n\n"
+                f"현재 사용량: {used_gb:.2f} GB / {total_gb:.2f} GB ({used_pct:.1f}%)\n"
+                f"남은 공간: {free_gb:.2f} GB\n"
+                f"recordings 폴더 크기: {rec_mb:.1f} MB\n"
+                f"data 폴더 크기: {data_mb:.1f} MB\n\n"
+                f"확인/정리 명령 (서버 SSH):\n"
+                f"  df -h /\n"
+                f"  journalctl --disk-usage\n"
+                f"  sudo journalctl --vacuum-size=200M\n"
+                f"  du -sh /home/ubuntu/nokchart-2/recordings/* | sort -h\n"
+            ),
+            cooldown_sec=24 * 3600.0,
+        )
+    return used_gb
+
+
 async def record_one_broadcast(
     client: httpx.AsyncClient,
     settings: CollectorSettings,
@@ -703,6 +781,9 @@ async def record_one_broadcast(
         shutil.rmtree(session_dir, ignore_errors=True)
         logger.info("임시 원시 로그 폴더 삭제 완료: %s", session_dir)
 
+    if is_email_configured(settings):
+        _check_disk_usage_and_alert(settings, throttler)
+
     return touched[0]
 
 
@@ -752,9 +833,18 @@ async def run_collector(
     error_backoff = 60.0
     idle_api_err_cnt = 0
     throttler = AlertThrottler(cooldown_sec=12 * 3600.0)
+    last_disk_check = 0.0
+    disk_check_interval_sec = 6 * 3600.0
+    if daemon or is_email_configured(settings):
+        _check_disk_usage_and_alert(settings, throttler, force_log=daemon)
+        last_disk_check = time.monotonic()
+
     async with httpx.AsyncClient(follow_redirects=True) as client:
         try:
             while not stop_event.is_set():
+                if daemon and (time.monotonic() - last_disk_check) >= disk_check_interval_sec:
+                    _check_disk_usage_and_alert(settings, throttler)
+                    last_disk_check = time.monotonic()
                 try:
                     st = await fetch_live_status(client, settings.channel_id)
                     error_backoff = 60.0
