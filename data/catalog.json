@@ -4,7 +4,7 @@
     "id": "6e06f5e1907f17eff543abd06cb62891",
     "name": "녹두로"
   },
-  "updatedAt": "2026-12-26T02:50:41+09:00",
+  "updatedAt": "2026-12-26T15:51:27+09:00",
   "broadcasts": [
     {
       "broadcastId": "2026-12-25_19-37-21",
@@ -535,6 +535,1062 @@
         "avgChatsPerMin": 80.2,
         "highlightCount": 261,
         "uniqueChatters": 1048
+      }
+    },
+    {
+      "broadcastId": "2026-11-24_vod-16349153",
+      "file": "data/broadcasts/2026-11-24_vod-16349153.json",
+      "date": "2026-11-24",
+      "startTime": "19:35:22",
+      "durationSec": 26370,
+      "title": "쥣띠에이 식스 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "GTA 6"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16349153",
+      "summary": {
+        "avgViewers": 1810,
+        "peakViewers": 2178,
+        "totalChats": 37906,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 468,
+        "avgChatsPerMin": 86.2,
+        "highlightCount": 288,
+        "uniqueChatters": 1091
+      }
+    },
+    {
+      "broadcastId": "2026-11-23_vod-16333245",
+      "file": "data/broadcasts/2026-11-23_vod-16333245.json",
+      "date": "2026-11-23",
+      "startTime": "19:01:17",
+      "durationSec": 27104,
+      "title": "쥣띠에이 식스 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "GTA 6"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16333245",
+      "summary": {
+        "avgViewers": 2019,
+        "peakViewers": 2562,
+        "totalChats": 52432,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 538,
+        "avgChatsPerMin": 116.1,
+        "highlightCount": 274,
+        "uniqueChatters": 1248
+      }
+    },
+    {
+      "broadcastId": "2026-11-21_vod-16301163",
+      "file": "data/broadcasts/2026-11-21_vod-16301163.json",
+      "date": "2026-11-21",
+      "startTime": "19:15:03",
+      "durationSec": 26380,
+      "title": "쥣띠에이 식스 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "GTA 6"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16301163",
+      "summary": {
+        "avgViewers": 2072,
+        "peakViewers": 2399,
+        "totalChats": 43444,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 636,
+        "avgChatsPerMin": 98.8,
+        "highlightCount": 289,
+        "uniqueChatters": 1233
+      }
+    },
+    {
+      "broadcastId": "2026-11-19_vod-16263981",
+      "file": "data/broadcasts/2026-11-19_vod-16263981.json",
+      "date": "2026-11-19",
+      "startTime": "19:33:44",
+      "durationSec": 23150,
+      "title": "쥐띠에이 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "GTA 6"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16263981",
+      "summary": {
+        "avgViewers": 2250,
+        "peakViewers": 2784,
+        "totalChats": 42569,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 540,
+        "avgChatsPerMin": 110.3,
+        "highlightCount": 250,
+        "uniqueChatters": 1427
+      }
+    },
+    {
+      "broadcastId": "2026-11-18_vod-16252427",
+      "file": "data/broadcasts/2026-11-18_vod-16252427.json",
+      "date": "2026-11-18",
+      "startTime": "21:03:58",
+      "durationSec": 27410,
+      "title": "쥐띠에이 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "스펠렁키 2",
+        "GTA 6"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16252427",
+      "summary": {
+        "avgViewers": 2961,
+        "peakViewers": 5155,
+        "totalChats": 65745,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 824,
+        "avgChatsPerMin": 143.9,
+        "highlightCount": 294,
+        "uniqueChatters": 2003
+      }
+    },
+    {
+      "broadcastId": "2026-11-17_vod-16226069",
+      "file": "data/broadcasts/2026-11-17_vod-16226069.json",
+      "date": "2026-11-17",
+      "startTime": "19:00:48",
+      "durationSec": 5246,
+      "title": "이게임 왜 안끝남",
+      "categories": [
+        "talk",
+        "퀸즈 도메인"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16226069",
+      "summary": {
+        "avgViewers": 1334,
+        "peakViewers": 1889,
+        "totalChats": 5105,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 532,
+        "avgChatsPerMin": 58.4,
+        "highlightCount": 60,
+        "uniqueChatters": 470
+      }
+    },
+    {
+      "broadcastId": "2026-11-16_vod-16219722",
+      "file": "data/broadcasts/2026-11-16_vod-16219722.json",
+      "date": "2026-11-16",
+      "startTime": "19:42:09",
+      "durationSec": 29822,
+      "title": "시크릿이 참 많은 게임",
+      "categories": [
+        "talk",
+        "퀸즈 도메인"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16219722",
+      "summary": {
+        "avgViewers": 2173,
+        "peakViewers": 2493,
+        "totalChats": 20520,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 292,
+        "avgChatsPerMin": 41.3,
+        "highlightCount": 307,
+        "uniqueChatters": 896
+      }
+    },
+    {
+      "broadcastId": "2026-11-14_vod-16187890",
+      "file": "data/broadcasts/2026-11-14_vod-16187890.json",
+      "date": "2026-11-14",
+      "startTime": "20:03:04",
+      "durationSec": 29105,
+      "title": "왜 재밌는 게임 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "퀸즈 도메인"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16187890",
+      "summary": {
+        "avgViewers": 1758,
+        "peakViewers": 1986,
+        "totalChats": 21876,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 348,
+        "avgChatsPerMin": 45.1,
+        "highlightCount": 305,
+        "uniqueChatters": 852
+      }
+    },
+    {
+      "broadcastId": "2026-11-13_vod-16167352",
+      "file": "data/broadcasts/2026-11-13_vod-16167352.json",
+      "date": "2026-11-13",
+      "startTime": "19:32:26",
+      "durationSec": 20653,
+      "title": "1부 싸닉 삐코빠크 ㅇㅅㅇ;;;",
+      "categories": [
+        "talk",
+        "소닉 피코 파크"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16167352",
+      "summary": {
+        "avgViewers": 2454,
+        "peakViewers": 2864,
+        "totalChats": 39268,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 488,
+        "avgChatsPerMin": 114.1,
+        "highlightCount": 224,
+        "uniqueChatters": 1353
+      }
+    },
+    {
+      "broadcastId": "2026-11-12_vod-16154253",
+      "file": "data/broadcasts/2026-11-12_vod-16154253.json",
+      "date": "2026-11-12",
+      "startTime": "19:32:49",
+      "durationSec": 29687,
+      "title": "몬가 재밌는 게임 ㄷㄷ;;",
+      "categories": [
+        "talk",
+        "퀸즈 도메인"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16154253",
+      "summary": {
+        "avgViewers": 1868,
+        "peakViewers": 2185,
+        "totalChats": 21461,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 324,
+        "avgChatsPerMin": 43.4,
+        "highlightCount": 322,
+        "uniqueChatters": 919
+      }
+    },
+    {
+      "broadcastId": "2026-11-11_vod-16136919",
+      "file": "data/broadcasts/2026-11-11_vod-16136919.json",
+      "date": "2026-11-11",
+      "startTime": "19:32:47",
+      "durationSec": 24789,
+      "title": "몬가 이끌려버린 게임 ㄷㄷ",
+      "categories": [
+        "talk",
+        "퀸즈 도메인"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16136919",
+      "summary": {
+        "avgViewers": 2726,
+        "peakViewers": 3368,
+        "totalChats": 26282,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 328,
+        "avgChatsPerMin": 63.6,
+        "highlightCount": 267,
+        "uniqueChatters": 1243
+      }
+    },
+    {
+      "broadcastId": "2026-11-10_vod-16121609",
+      "file": "data/broadcasts/2026-11-10_vod-16121609.json",
+      "date": "2026-11-10",
+      "startTime": "19:35:12",
+      "durationSec": 29182,
+      "title": "2부 파또파 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "포테이토 플리즈",
+        "파고 또 파고"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16121609",
+      "summary": {
+        "avgViewers": 3185,
+        "peakViewers": 4608,
+        "totalChats": 44878,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 952,
+        "avgChatsPerMin": 92.3,
+        "highlightCount": 322,
+        "uniqueChatters": 1755
+      }
+    },
+    {
+      "broadcastId": "2026-11-08_vod-16089987",
+      "file": "data/broadcasts/2026-11-08_vod-16089987.json",
+      "date": "2026-11-08",
+      "startTime": "19:28:58",
+      "durationSec": 22572,
+      "title": "마무리 룬키 ㄷㄷㄷ",
+      "categories": [
+        "talk",
+        "젤다의 전설 시간의 오카리나",
+        "스펠렁키 2"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16089987",
+      "summary": {
+        "avgViewers": 2143,
+        "peakViewers": 2790,
+        "totalChats": 36492,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 848,
+        "avgChatsPerMin": 97.0,
+        "highlightCount": 226,
+        "uniqueChatters": 1319
+      }
+    },
+    {
+      "broadcastId": "2026-11-07_vod-16075356",
+      "file": "data/broadcasts/2026-11-07_vod-16075356.json",
+      "date": "2026-11-07",
+      "startTime": "20:12:20",
+      "durationSec": 28029,
+      "title": "전문 오카리나 방송 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "젤다의 전설 시간의 오카리나"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "16075356",
+      "summary": {
+        "avgViewers": 2001,
+        "peakViewers": 2361,
+        "totalChats": 32765,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 444,
+        "avgChatsPerMin": 70.1,
+        "highlightCount": 313,
+        "uniqueChatters": 1105
+      }
+    },
+    {
+      "broadcastId": "2026-10-30_vod-15941466",
+      "file": "data/broadcasts/2026-10-30_vod-15941466.json",
+      "date": "2026-10-30",
+      "startTime": "19:12:27",
+      "durationSec": 23273,
+      "title": "미믹을 발견하는게임 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "종합 게임"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "15941466",
+      "summary": {
+        "avgViewers": 2218,
+        "peakViewers": 2535,
+        "totalChats": 31460,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 468,
+        "avgChatsPerMin": 81.1,
+        "highlightCount": 237,
+        "uniqueChatters": 1241
+      }
+    },
+    {
+      "broadcastId": "2026-10-29_vod-15926450",
+      "file": "data/broadcasts/2026-10-29_vod-15926450.json",
+      "date": "2026-10-29",
+      "startTime": "19:01:01",
+      "durationSec": 25890,
+      "title": "강력해진 피카츄배구 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "다이노본즈: 타이디 업 더 뮤지엄",
+        "종합 게임"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "15926450",
+      "summary": {
+        "avgViewers": 2014,
+        "peakViewers": 2448,
+        "totalChats": 24351,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 356,
+        "avgChatsPerMin": 56.4,
+        "highlightCount": 266,
+        "uniqueChatters": 1278
+      }
+    },
+    {
+      "broadcastId": "2026-10-20_vod-15780482",
+      "file": "data/broadcasts/2026-10-20_vod-15780482.json",
+      "date": "2026-10-20",
+      "startTime": "19:12:19",
+      "durationSec": 22815,
+      "title": "보약룬키 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "동방천공장 ~ Hidden Star in Four Seasons.",
+        "스펠렁키 2"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "15780482",
+      "summary": {
+        "avgViewers": 1862,
+        "peakViewers": 2152,
+        "totalChats": 27083,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 566,
+        "avgChatsPerMin": 71.2,
+        "highlightCount": 261,
+        "uniqueChatters": 1209
+      }
+    },
+    {
+      "broadcastId": "2026-10-18_vod-15747930",
+      "file": "data/broadcasts/2026-10-18_vod-15747930.json",
+      "date": "2026-10-18",
+      "startTime": "19:07:27",
+      "durationSec": 18536,
+      "title": "동방감자전 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "동방감주전 ~ Legacy of Lunatic Kingdom."
+      ],
+      "source": "vod_backfill",
+      "videoNo": "15747930",
+      "summary": {
+        "avgViewers": 2387,
+        "peakViewers": 3083,
+        "totalChats": 40392,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 758,
+        "avgChatsPerMin": 130.7,
+        "highlightCount": 209,
+        "uniqueChatters": 1378
+      }
+    },
+    {
+      "broadcastId": "2026-10-17_vod-15732209",
+      "file": "data/broadcasts/2026-10-17_vod-15732209.json",
+      "date": "2026-10-17",
+      "startTime": "19:15:28",
+      "durationSec": 22790,
+      "title": "동방탄막인간 ㄷㄷㄷ",
+      "categories": [
+        "talk",
+        "동방휘침성 ~ Double Dealing Character."
+      ],
+      "source": "vod_backfill",
+      "videoNo": "15732209",
+      "summary": {
+        "avgViewers": 1817,
+        "peakViewers": 2130,
+        "totalChats": 28404,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 562,
+        "avgChatsPerMin": 74.8,
+        "highlightCount": 255,
+        "uniqueChatters": 1053
+      }
+    },
+    {
+      "broadcastId": "2026-10-16_vod-15715750",
+      "file": "data/broadcasts/2026-10-16_vod-15715750.json",
+      "date": "2026-10-16",
+      "startTime": "19:03:01",
+      "durationSec": 25150,
+      "title": "동방신령묘 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "동방신령묘 ~ Ten Desires."
+      ],
+      "source": "vod_backfill",
+      "videoNo": "15715750",
+      "summary": {
+        "avgViewers": 1937,
+        "peakViewers": 2223,
+        "totalChats": 25648,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 326,
+        "avgChatsPerMin": 61.2,
+        "highlightCount": 266,
+        "uniqueChatters": 1080
+      }
+    },
+    {
+      "broadcastId": "2026-10-01_vod-15474248",
+      "file": "data/broadcasts/2026-10-01_vod-15474248.json",
+      "date": "2026-10-01",
+      "startTime": "19:31:51",
+      "durationSec": 28752,
+      "title": "발헤임 vs 고려임",
+      "categories": [
+        "talk",
+        "발헤임"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "15474248",
+      "summary": {
+        "avgViewers": 1509,
+        "peakViewers": 1798,
+        "totalChats": 15044,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 232,
+        "avgChatsPerMin": 31.4,
+        "highlightCount": 277,
+        "uniqueChatters": 686
+      }
+    },
+    {
+      "broadcastId": "2026-09-30_vod-15459318",
+      "file": "data/broadcasts/2026-09-30_vod-15459318.json",
+      "date": "2026-09-30",
+      "startTime": "19:33:31",
+      "durationSec": 36267,
+      "title": "발헤임 vs 마진임",
+      "categories": [
+        "talk",
+        "발헤임"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "15459318",
+      "summary": {
+        "avgViewers": 1310,
+        "peakViewers": 1608,
+        "totalChats": 23466,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 248,
+        "avgChatsPerMin": 38.8,
+        "highlightCount": 368,
+        "uniqueChatters": 759
+      }
+    },
+    {
+      "broadcastId": "2026-09-29_vod-15441833",
+      "file": "data/broadcasts/2026-09-29_vod-15441833.json",
+      "date": "2026-09-29",
+      "startTime": "20:05:33",
+      "durationSec": 27746,
+      "title": "발헤임 vs 태봉임",
+      "categories": [
+        "talk",
+        "발헤임"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "15441833",
+      "summary": {
+        "avgViewers": 1462,
+        "peakViewers": 1715,
+        "totalChats": 16887,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 220,
+        "avgChatsPerMin": 36.5,
+        "highlightCount": 297,
+        "uniqueChatters": 738
+      }
+    },
+    {
+      "broadcastId": "2026-09-28_vod-15426981",
+      "file": "data/broadcasts/2026-09-28_vod-15426981.json",
+      "date": "2026-09-28",
+      "startTime": "19:32:25",
+      "durationSec": 35382,
+      "title": "발헤임 vs 후백제임",
+      "categories": [
+        "발헤임",
+        "talk"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "15426981",
+      "summary": {
+        "avgViewers": 1631,
+        "peakViewers": 1922,
+        "totalChats": 23263,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 290,
+        "avgChatsPerMin": 39.4,
+        "highlightCount": 352,
+        "uniqueChatters": 935
+      }
+    },
+    {
+      "broadcastId": "2026-09-26_vod-15395532",
+      "file": "data/broadcasts/2026-09-26_vod-15395532.json",
+      "date": "2026-09-26",
+      "startTime": "19:00:11",
+      "durationSec": 36841,
+      "title": "추석특집 발헤임 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "발헤임"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "15395532",
+      "summary": {
+        "avgViewers": 1414,
+        "peakViewers": 1600,
+        "totalChats": 12775,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 170,
+        "avgChatsPerMin": 20.8,
+        "highlightCount": 293,
+        "uniqueChatters": 770
+      }
+    },
+    {
+      "broadcastId": "2026-09-24_vod-15364660",
+      "file": "data/broadcasts/2026-09-24_vod-15364660.json",
+      "date": "2026-09-24",
+      "startTime": "19:21:39",
+      "durationSec": 33784,
+      "title": "추석특집 발헤임 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "발헤임"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "15364660",
+      "summary": {
+        "avgViewers": 1732,
+        "peakViewers": 1988,
+        "totalChats": 15750,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 228,
+        "avgChatsPerMin": 28.0,
+        "highlightCount": 309,
+        "uniqueChatters": 792
+      }
+    },
+    {
+      "broadcastId": "2026-09-23_vod-15349874",
+      "file": "data/broadcasts/2026-09-23_vod-15349874.json",
+      "date": "2026-09-23",
+      "startTime": "20:57:45",
+      "durationSec": 28612,
+      "title": "발헤임 vs 동예임",
+      "categories": [
+        "talk",
+        "발헤임"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "15349874",
+      "summary": {
+        "avgViewers": 1959,
+        "peakViewers": 2374,
+        "totalChats": 17655,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 388,
+        "avgChatsPerMin": 37.0,
+        "highlightCount": 272,
+        "uniqueChatters": 992
+      }
+    },
+    {
+      "broadcastId": "2026-09-22_vod-15332387",
+      "file": "data/broadcasts/2026-09-22_vod-15332387.json",
+      "date": "2026-09-22",
+      "startTime": "19:32:07",
+      "durationSec": 27220,
+      "title": "발헤임 vs 쵸코하임",
+      "categories": [
+        "talk",
+        "발헤임"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "15332387",
+      "summary": {
+        "avgViewers": 1594,
+        "peakViewers": 1827,
+        "totalChats": 13711,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 314,
+        "avgChatsPerMin": 30.2,
+        "highlightCount": 244,
+        "uniqueChatters": 832
+      }
+    },
+    {
+      "broadcastId": "2026-09-12_vod-15172947",
+      "file": "data/broadcasts/2026-09-12_vod-15172947.json",
+      "date": "2026-09-12",
+      "startTime": "21:00:34",
+      "durationSec": 38813,
+      "title": "발헤임 vs 고구려임",
+      "categories": [
+        "talk",
+        "발헤임"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "15172947",
+      "summary": {
+        "avgViewers": 2485,
+        "peakViewers": 3353,
+        "totalChats": 26320,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 416,
+        "avgChatsPerMin": 40.7,
+        "highlightCount": 372,
+        "uniqueChatters": 1433
+      }
+    },
+    {
+      "broadcastId": "2026-09-09_vod-15120597",
+      "file": "data/broadcasts/2026-09-09_vod-15120597.json",
+      "date": "2026-09-09",
+      "startTime": "21:01:42",
+      "durationSec": 18612,
+      "title": "동방홍마향 ㅇㅅㅇ;;;",
+      "categories": [
+        "talk",
+        "슈퍼 마리오 메이커 2",
+        "종합 게임"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "15120597",
+      "summary": {
+        "avgViewers": 6656,
+        "peakViewers": 15505,
+        "totalChats": 105637,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 1244,
+        "avgChatsPerMin": 340.5,
+        "highlightCount": 186,
+        "uniqueChatters": 4375
+      }
+    },
+    {
+      "broadcastId": "2026-08-13_vod-14683314",
+      "file": "data/broadcasts/2026-08-13_vod-14683314.json",
+      "date": "2026-08-13",
+      "startTime": "19:23:14",
+      "durationSec": 22309,
+      "title": "모르는이가없는 그 리믹스 ㄷㄷ",
+      "categories": [
+        "talk",
+        "리듬 세상 Wii"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "14683314",
+      "summary": {
+        "avgViewers": 4134,
+        "peakViewers": 5512,
+        "totalChats": 44142,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 1158,
+        "avgChatsPerMin": 118.7,
+        "highlightCount": 228,
+        "uniqueChatters": 2476
+      }
+    },
+    {
+      "broadcastId": "2026-08-12_vod-14667841",
+      "file": "data/broadcasts/2026-08-12_vod-14667841.json",
+      "date": "2026-08-12",
+      "startTime": "19:07:52",
+      "durationSec": 27068,
+      "title": "리듬협회 인정받기 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "리듬 세상 Wii"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "14667841",
+      "summary": {
+        "avgViewers": 3230,
+        "peakViewers": 4041,
+        "totalChats": 44830,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 814,
+        "avgChatsPerMin": 99.4,
+        "highlightCount": 280,
+        "uniqueChatters": 2137
+      }
+    },
+    {
+      "broadcastId": "2026-07-31_vod-14457940",
+      "file": "data/broadcasts/2026-07-31_vod-14457940.json",
+      "date": "2026-07-31",
+      "startTime": "03:18:55",
+      "durationSec": 927,
+      "title": "잠깐 테스트 ㅇㅅㅇ;;",
+      "categories": [
+        "talk"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "14457940",
+      "summary": {
+        "avgViewers": 689,
+        "peakViewers": 855,
+        "totalChats": 1790,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 405,
+        "avgChatsPerMin": 115.9,
+        "highlightCount": 11,
+        "uniqueChatters": 327
+      }
+    },
+    {
+      "broadcastId": "2026-07-17_vod-14246367",
+      "file": "data/broadcasts/2026-07-17_vod-14246367.json",
+      "date": "2026-07-17",
+      "startTime": "19:00:48",
+      "durationSec": 28331,
+      "title": "할게넘 많은 게임 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "팰월드"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "14246367",
+      "summary": {
+        "avgViewers": 2117,
+        "peakViewers": 2881,
+        "totalChats": 12597,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 156,
+        "avgChatsPerMin": 26.7,
+        "highlightCount": 266,
+        "uniqueChatters": 803
+      }
+    },
+    {
+      "broadcastId": "2026-07-16_vod-14231220",
+      "file": "data/broadcasts/2026-07-16_vod-14231220.json",
+      "date": "2026-07-16",
+      "startTime": "20:04:02",
+      "durationSec": 32420,
+      "title": "팰손실 메우기 ㄷㄷㄷ;;",
+      "categories": [
+        "talk",
+        "팰월드"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "14231220",
+      "summary": {
+        "avgViewers": 2205,
+        "peakViewers": 2739,
+        "totalChats": 11843,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 180,
+        "avgChatsPerMin": 21.9,
+        "highlightCount": 287,
+        "uniqueChatters": 760
+      }
+    },
+    {
+      "broadcastId": "2026-07-15_vod-14215266",
+      "file": "data/broadcasts/2026-07-15_vod-14215266.json",
+      "date": "2026-07-15",
+      "startTime": "19:48:19",
+      "durationSec": 34707,
+      "title": "팰손실 메우기 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "팰월드"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "14215266",
+      "summary": {
+        "avgViewers": 2029,
+        "peakViewers": 2553,
+        "totalChats": 13508,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 194,
+        "avgChatsPerMin": 23.4,
+        "highlightCount": 295,
+        "uniqueChatters": 829
+      }
+    },
+    {
+      "broadcastId": "2026-07-07_vod-14086659",
+      "file": "data/broadcasts/2026-07-07_vod-14086659.json",
+      "date": "2026-07-07",
+      "startTime": "19:32:34",
+      "durationSec": 31876,
+      "title": "리듬지옥 진최종최후날",
+      "categories": [
+        "리듬 천국 미라클 스타즈"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "14086659",
+      "summary": {
+        "avgViewers": 4144,
+        "peakViewers": 5408,
+        "totalChats": 46436,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 1088,
+        "avgChatsPerMin": 87.4,
+        "highlightCount": 333,
+        "uniqueChatters": 2537
+      }
+    },
+    {
+      "broadcastId": "2026-06-10_vod-13645507",
+      "file": "data/broadcasts/2026-06-10_vod-13645507.json",
+      "date": "2026-06-10",
+      "startTime": "19:10:16",
+      "durationSec": 24227,
+      "title": "몸색칠 숨바꼭질 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "멧챠 카멜레온"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "13645507",
+      "summary": {
+        "avgViewers": 3963,
+        "peakViewers": 5091,
+        "totalChats": 74526,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 932,
+        "avgChatsPerMin": 184.6,
+        "highlightCount": 251,
+        "uniqueChatters": 2708
+      }
+    },
+    {
+      "broadcastId": "2026-05-13_vod-13200101",
+      "file": "data/broadcasts/2026-05-13_vod-13200101.json",
+      "date": "2026-05-13",
+      "startTime": "19:36:42",
+      "durationSec": 27477,
+      "title": "슬더슬 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "슬레이 더 스파이어 2"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "13200101",
+      "summary": {
+        "avgViewers": 3607,
+        "peakViewers": 4103,
+        "totalChats": 74218,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 748,
+        "avgChatsPerMin": 162.1,
+        "highlightCount": 275,
+        "uniqueChatters": 2145
+      }
+    },
+    {
+      "broadcastId": "2026-04-17_vod-12783152",
+      "file": "data/broadcasts/2026-04-17_vod-12783152.json",
+      "date": "2026-04-17",
+      "startTime": "19:04:46",
+      "durationSec": 28551,
+      "title": "붉은사막 ㅇㅅㅇ;;",
+      "categories": [
+        "talk",
+        "붉은사막"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "12783152",
+      "summary": {
+        "avgViewers": 2766,
+        "peakViewers": 3353,
+        "totalChats": 53465,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 592,
+        "avgChatsPerMin": 112.4,
+        "highlightCount": 308,
+        "uniqueChatters": 2096
+      }
+    },
+    {
+      "broadcastId": "2026-03-12_vod-12202207",
+      "file": "data/broadcasts/2026-03-12_vod-12202207.json",
+      "date": "2026-03-12",
+      "startTime": "19:03:13",
+      "durationSec": 42084,
+      "title": "포동숲 ㅇㅅㅇ;;",
+      "categories": [
+        "포켓몬 포코피아"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "12202207",
+      "summary": {
+        "avgViewers": 0,
+        "peakViewers": 0,
+        "totalChats": 22144,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 260,
+        "avgChatsPerMin": 31.6,
+        "highlightCount": 429,
+        "uniqueChatters": 1258
+      }
+    },
+    {
+      "broadcastId": "2026-02-15_vod-11785908",
+      "file": "data/broadcasts/2026-02-15_vod-11785908.json",
+      "date": "2026-02-15",
+      "startTime": "19:04:21",
+      "durationSec": 20493,
+      "title": "연휴특집 스펠룬키 ㅇㅅㅇ;;",
+      "categories": [
+        "스펠렁키 2"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "11785908",
+      "summary": {
+        "avgViewers": 0,
+        "peakViewers": 0,
+        "totalChats": 9646,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 306,
+        "avgChatsPerMin": 28.2,
+        "highlightCount": 191,
+        "uniqueChatters": 981
+      }
+    },
+    {
+      "broadcastId": "2026-01-28_vod-11476637",
+      "file": "data/broadcasts/2026-01-28_vod-11476637.json",
+      "date": "2026-01-28",
+      "startTime": "19:31:56",
+      "durationSec": 8807,
+      "title": "오늘깨고 룬접하기 ㅇㅅㅇ;;",
+      "categories": [
+        "스펠렁키 2"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "11476637",
+      "summary": {
+        "avgViewers": 0,
+        "peakViewers": 0,
+        "totalChats": 4839,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 390,
+        "avgChatsPerMin": 33.0,
+        "highlightCount": 88,
+        "uniqueChatters": 810
+      }
+    },
+    {
+      "broadcastId": "2025-12-30_vod-10992264",
+      "file": "data/broadcasts/2025-12-30_vod-10992264.json",
+      "date": "2025-12-30",
+      "startTime": "19:33:20",
+      "durationSec": 20905,
+      "title": "연말특집 스빠룬키 !!",
+      "categories": [
+        "스펠렁키 2"
+      ],
+      "source": "vod_backfill",
+      "videoNo": "10992264",
+      "summary": {
+        "avgViewers": 0,
+        "peakViewers": 0,
+        "totalChats": 25816,
+        "totalIsEstimated": false,
+        "peakChatsPerMin": 780,
+        "avgChatsPerMin": 74.1,
+        "highlightCount": 223,
+        "uniqueChatters": 1936
       }
     }
   ]
