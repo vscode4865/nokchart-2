@@ -13,6 +13,7 @@ import json
 import logging
 import random
 import re
+import socket
 import time
 from dataclasses import dataclass
 from typing import Any, Awaitable, Callable
@@ -305,8 +306,31 @@ async def fetch_vod_chats(
     return chats
 
 
+def _enable_tcp_keepalive(ws: Any) -> bool:
+    """WebSocket 하위 TCP 소켓에 OS 레벨 Keepalive를 활성화합니다."""
+    sock = None
+    transport = getattr(ws, "transport", None)
+    if transport is not None and hasattr(transport, "get_extra_info"):
+        sock = transport.get_extra_info("socket")
+    if sock is None:
+        sock = getattr(ws, "socket", None)
+    if sock is None:
+        return False
+    try:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+        if hasattr(socket, "TCP_KEEPIDLE"):
+            sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPIDLE, 30)
+        if hasattr(socket, "TCP_KEEPINTVL"):
+            sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPINTVL, 10)
+        if hasattr(socket, "TCP_KEEPCNT"):
+            sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPCNT, 3)
+        return True
+    except OSError:
+        return False
+
+
 class ChzzkChatClient:
-    """치지직 실시간 채팅 WebSocket 클라이언트 (읽기 전용, 자동 재접속)."""
+    """치지직 실시간 채팅 WebSocket 클라이언트 (읽기 전용, 다층 좀비 감지 및 자동 재접속)."""
 
     def __init__(
         self,
@@ -317,6 +341,12 @@ class ChzzkChatClient:
         on_chat: Callable[[int, str, str | None], Awaitable[None]],
         stop_event: asyncio.Event,
         on_emojis: Callable[[dict[str, str]], Awaitable[None]] | None = None,
+        *,
+        open_timeout_sec: float = 15.0,
+        send_timeout_sec: float = 10.0,
+        handshake_timeout_sec: float = 10.0,
+        ping_interval_sec: float = 20.0,
+        liveness_timeout_sec: float = 55.0,
     ) -> None:
         self.client = client
         self.chat_channel_id = chat_channel_id
@@ -325,40 +355,151 @@ class ChzzkChatClient:
         self.on_chat = on_chat
         self.on_emojis = on_emojis
         self.stop_event = stop_event
+        self.open_timeout_sec = open_timeout_sec
+        self.send_timeout_sec = send_timeout_sec
+        self.handshake_timeout_sec = handshake_timeout_sec
+        self.ping_interval_sec = ping_interval_sec
+        self.liveness_timeout_sec = liveness_timeout_sec
         self._server_index = random.randint(1, 10)
+
+        # 연결 생존·좀비 감시용 상태
+        self.is_connected: bool = False
+        self.connected_monotonic: float = 0.0
+        self.last_rx_monotonic: float = 0.0
+        self.last_chat_monotonic: float = 0.0
+        self.reconnect_count: int = 0
+        self._reconnect_event = asyncio.Event()
+        self._reconnect_reason: str = ""
 
     def _next_ws_url(self) -> str:
         self._server_index = (self._server_index % 10) + 1
         return f"wss://kr-ss{self._server_index}.chat.naver.com/chat"
 
+    def request_reconnect(self, reason: str = "external") -> None:
+        """외부 감시기(예: 논리적 좀비 감지, 연령 제한 해제)가 즉시 재접속을 요청합니다."""
+        self._reconnect_reason = reason
+        self._reconnect_event.set()
+
+    async def _send_json(self, ws: Any, payload: dict[str, Any]) -> None:
+        await asyncio.wait_for(
+            ws.send(json.dumps(payload, ensure_ascii=False)),
+            timeout=self.send_timeout_sec,
+        )
+
+    async def _wait_stop_or_reconnect(self) -> str:
+        stop_waiter = asyncio.create_task(self.stop_event.wait())
+        recon_waiter = asyncio.create_task(self._reconnect_event.wait())
+        try:
+            done, pending = await asyncio.wait(
+                {stop_waiter, recon_waiter},
+                return_when=asyncio.FIRST_COMPLETED,
+            )
+            for t in pending:
+                t.cancel()
+            await asyncio.gather(*pending, return_exceptions=True)
+            if stop_waiter in done and self.stop_event.is_set():
+                return "stop"
+            return "reconnect"
+        except asyncio.CancelledError:
+            for t in (stop_waiter, recon_waiter):
+                if not t.done():
+                    t.cancel()
+            await asyncio.gather(stop_waiter, recon_waiter, return_exceptions=True)
+            raise
+
+    async def _wait_handshake_ack(self, ws: Any) -> str:
+        """cmd=100 전송 후 cmd=10100 접속 승인 응답을 제한 시간 내에 검증합니다."""
+        deadline = time.monotonic() + self.handshake_timeout_sec
+        while not self.stop_event.is_set():
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError(
+                    f"채팅 핸드셰이크 응답(cmd=10100) {self.handshake_timeout_sec:.0f}초 초과"
+                )
+            raw = await asyncio.wait_for(ws.recv(), timeout=remaining)
+            self.last_rx_monotonic = time.monotonic()
+            try:
+                packet = json.loads(raw)
+            except Exception:
+                continue
+
+            cmd = packet.get("cmd")
+            if cmd == 0:
+                await self._send_json(ws, {"ver": "3", "cmd": 10000})
+                continue
+            if cmd == 10100:
+                ret_code = packet.get("retCode")
+                if ret_code is not None and int(ret_code) != 0:
+                    raise ChzzkApiError(
+                        f"채팅 핸드셰이크 거절 (retCode={ret_code}, retMsg={packet.get('retMsg')})"
+                    )
+                bdy = packet.get("bdy")
+                sid = str(bdy.get("sid") or "") if isinstance(bdy, dict) else ""
+                return sid
+            if cmd == 93101:
+                await self._handle_chat_packet(packet)
+        return ""
+
+    async def _handle_chat_packet(self, packet: dict[str, Any]) -> None:
+        body = packet.get("bdy")
+        if not isinstance(body, list):
+            return
+        now_ms = int(time.time() * 1000)
+        for item in body:
+            if not isinstance(item, dict):
+                continue
+            # msgTypeCode == 1: 일반 채팅만 허용
+            msg_type = item.get("msgTypeCode")
+            if msg_type is not None and int(msg_type) != 1:
+                continue
+            text = normalize_chzzk_chat_text(str(item.get("msg") or ""))
+            if not text:
+                continue
+            self.last_chat_monotonic = time.monotonic()
+            if self.on_emojis is not None:
+                found_emojis = extract_emojis_from_extras(item.get("extras"))
+                if found_emojis:
+                    await self.on_emojis(found_emojis)
+            msg_time = int(item.get("msgTime") or now_ms)
+            uid = item.get("uid")
+            user_hash = (
+                make_ephemeral_user_hash(str(uid), self.session_salt)
+                if (self.enable_participant_count and uid)
+                else None
+            )
+            await self.on_chat(msg_time, text, user_hash)
+
+    def _connect_ws(self, ws_url: str) -> Any:
+        connect_kwargs: dict[str, Any] = {
+            "open_timeout": self.open_timeout_sec,
+            "ping_interval": None,
+            "close_timeout": 5,
+            "max_size": 2 * 1024 * 1024,
+        }
+        headers = {
+            "User-Agent": DEFAULT_HEADERS["User-Agent"],
+            "Origin": "https://chzzk.naver.com",
+        }
+        # websockets 13+ uses additional_headers, 12 uses extra_headers
+        try:
+            return websockets.connect(ws_url, additional_headers=headers, **connect_kwargs)
+        except TypeError:
+            return websockets.connect(ws_url, extra_headers=headers, **connect_kwargs)
+
     async def run(self) -> None:
         backoff = 3.0
         while not self.stop_event.is_set():
+            self._reconnect_event.clear()
+            self._reconnect_reason = ""
+            fast_reconnect = False
             try:
                 token = await fetch_chat_access_token(self.client, self.chat_channel_id)
                 ws_url = self._next_ws_url()
                 logger.info("채팅 WebSocket 연결 시도: %s (cid=%s)", ws_url, self.chat_channel_id)
 
-                connect_kwargs: dict[str, Any] = {
-                    "ping_interval": None,
-                    "close_timeout": 5,
-                    "max_size": 2 * 1024 * 1024,
-                }
-                # websockets 13+ uses additional_headers, 12 uses extra_headers
-                try:
-                    ws_ctx = websockets.connect(
-                        ws_url,
-                        additional_headers={"User-Agent": DEFAULT_HEADERS["User-Agent"], "Origin": "https://chzzk.naver.com"},
-                        **connect_kwargs,
-                    )
-                except TypeError:
-                    ws_ctx = websockets.connect(
-                        ws_url,
-                        extra_headers={"User-Agent": DEFAULT_HEADERS["User-Agent"], "Origin": "https://chzzk.naver.com"},
-                        **connect_kwargs,
-                    )
-
+                ws_ctx = self._connect_ws(ws_url)
                 async with ws_ctx as ws:
+                    ka_ok = _enable_tcp_keepalive(ws)
                     handshake = {
                         "ver": "3",
                         "cmd": 100,
@@ -377,51 +518,123 @@ class ChzzkChatClient:
                             "timezone": "Asia/Seoul",
                         },
                     }
-                    await ws.send(json.dumps(handshake, ensure_ascii=False))
+                    await self._send_json(ws, handshake)
+                    sid = await self._wait_handshake_ack(ws)
+
+                    now_mono = time.monotonic()
+                    self.is_connected = True
+                    self.connected_monotonic = now_mono
+                    self.last_rx_monotonic = now_mono
+                    self.last_chat_monotonic = now_mono
                     backoff = 3.0
-                    logger.info("채팅 WebSocket 연결 완료.")
+                    logger.info(
+                        "채팅 WebSocket 연결 및 핸드셰이크 완료 (sid=%s, tcp_keepalive=%s)",
+                        sid or "-",
+                        "ON" if ka_ok else "N/A",
+                    )
 
                     ping_task = asyncio.create_task(self._keepalive_loop(ws))
+                    recv_task = asyncio.create_task(self._recv_loop(ws))
+                    ctrl_task = asyncio.create_task(self._wait_stop_or_reconnect())
+                    all_tasks = {ping_task, recv_task, ctrl_task}
                     try:
-                        await self._recv_loop(ws)
+                        done, pending = await asyncio.wait(
+                            all_tasks,
+                            return_when=asyncio.FIRST_COMPLETED,
+                        )
+                        for t in pending:
+                            t.cancel()
+                        await asyncio.gather(*pending, return_exceptions=True)
+
+                        # 종료·강제 재접속·오류 원인 판별
+                        if self.stop_event.is_set():
+                            break
+                        if self._reconnect_event.is_set():
+                            reason = self._reconnect_reason or "external"
+                            logger.warning("채팅 WebSocket 강제 재접속 수행 (사유=%s)", reason)
+                            fast_reconnect = True
+                            self.reconnect_count += 1
+                        else:
+                            for t in done:
+                                if t is ctrl_task:
+                                    continue
+                                exc = t.exception() if not t.cancelled() else None
+                                if exc is not None:
+                                    raise exc
+                            logger.warning("채팅 WebSocket 연결이 종료되어 재접속을 준비합니다.")
+                            self.reconnect_count += 1
                     finally:
-                        ping_task.cancel()
+                        self.is_connected = False
+                        for t in all_tasks:
+                            if not t.done():
+                                t.cancel()
+                        await asyncio.gather(*all_tasks, return_exceptions=True)
                         try:
-                            await ping_task
-                        except asyncio.CancelledError:
+                            await asyncio.wait_for(ws.close(), timeout=3.0)
+                        except Exception:
                             pass
 
             except asyncio.CancelledError:
+                self.is_connected = False
                 break
             except Exception as exc:
+                self.is_connected = False
                 if self.stop_event.is_set():
                     break
+                self.reconnect_count += 1
                 logger.warning("채팅 연결 중단 (%s) - %.0f초 후 재접속합니다.", exc, backoff)
                 try:
-                    await asyncio.wait_for(self.stop_event.wait(), timeout=backoff)
+                    await asyncio.wait_for(self._wait_stop_or_reconnect(), timeout=backoff)
+                except asyncio.TimeoutError:
+                    pass
+                if self._reconnect_event.is_set():
+                    backoff = 3.0
+                else:
+                    backoff = min(backoff * 1.8, 60.0)
+                continue
+
+            if self.stop_event.is_set():
+                break
+            if fast_reconnect:
+                backoff = 3.0
+                try:
+                    await asyncio.wait_for(self.stop_event.wait(), timeout=1.0)
+                except asyncio.TimeoutError:
+                    pass
+            else:
+                try:
+                    await asyncio.wait_for(self._wait_stop_or_reconnect(), timeout=backoff)
                 except asyncio.TimeoutError:
                     pass
                 backoff = min(backoff * 1.8, 60.0)
 
     async def _keepalive_loop(self, ws: Any) -> None:
         while not self.stop_event.is_set():
-            await asyncio.sleep(20.0)
+            await asyncio.sleep(self.ping_interval_sec)
             if self.stop_event.is_set():
                 break
-            try:
-                await ws.send(json.dumps({"ver": "3", "cmd": 0}))
-            except Exception:
-                break
+            rx_age = time.monotonic() - self.last_rx_monotonic
+            if rx_age > self.liveness_timeout_sec:
+                raise TimeoutError(
+                    f"채팅 WebSocket 무응답 좀비 감지 ({rx_age:.0f}초간 수신 패킷 없음)"
+                )
+            await self._send_json(ws, {"ver": "3", "cmd": 0})
 
     async def _recv_loop(self, ws: Any) -> None:
         while not self.stop_event.is_set():
             try:
                 raw = await asyncio.wait_for(ws.recv(), timeout=5.0)
             except asyncio.TimeoutError:
+                rx_age = time.monotonic() - self.last_rx_monotonic
+                if rx_age > self.liveness_timeout_sec:
+                    raise TimeoutError(
+                        f"채팅 WebSocket 무응답 좀비 감지 ({rx_age:.0f}초간 수신 패킷 없음)"
+                    )
                 continue
-            except websockets.ConnectionClosed:
-                break
+            except websockets.ConnectionClosed as exc:
+                raise ConnectionError(f"서버가 WebSocket 연결을 닫음 (code={exc.code})") from exc
 
+            self.last_rx_monotonic = time.monotonic()
             try:
                 packet = json.loads(raw)
             except Exception:
@@ -429,37 +642,14 @@ class ChzzkChatClient:
 
             cmd = packet.get("cmd")
             if cmd == 0:
-                await ws.send(json.dumps({"ver": "3", "cmd": 10000}))
+                await self._send_json(ws, {"ver": "3", "cmd": 10000})
+                continue
+            if cmd == 10000:
+                # 클라이언트 PING(cmd=0)에 대한 서버 PONG 수신 확인 (last_rx_monotonic 갱신 완료)
                 continue
 
             # 93101: 일반 채팅만 처리 (93102 후원/시스템 메시지는 무시)
             if cmd != 93101:
                 continue
 
-            body = packet.get("bdy")
-            if not isinstance(body, list):
-                continue
-
-            now_ms = int(time.time() * 1000)
-            for item in body:
-                if not isinstance(item, dict):
-                    continue
-                # msgTypeCode == 1: 일반 채팅만 허용
-                msg_type = item.get("msgTypeCode")
-                if msg_type is not None and int(msg_type) != 1:
-                    continue
-                text = normalize_chzzk_chat_text(str(item.get("msg") or ""))
-                if not text:
-                    continue
-                if self.on_emojis is not None:
-                    found_emojis = extract_emojis_from_extras(item.get("extras"))
-                    if found_emojis:
-                        await self.on_emojis(found_emojis)
-                msg_time = int(item.get("msgTime") or now_ms)
-                uid = item.get("uid")
-                user_hash = (
-                    make_ephemeral_user_hash(str(uid), self.session_salt)
-                    if (self.enable_participant_count and uid)
-                    else None
-                )
-                await self.on_chat(msg_time, text, user_hash)
+            await self._handle_chat_packet(packet)

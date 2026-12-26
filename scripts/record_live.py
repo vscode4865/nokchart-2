@@ -224,10 +224,17 @@ async def record_one_broadcast(
                 )
 
     active_chat_cid: str | None = detail.chat_channel_id or initial_status.chat_channel_id
+    active_chat_client: ChzzkChatClient | None = None
     chat_task: asyncio.Task[None] | None = None
 
+    # 3단계: 시청자 수 기반 "논리적 좀비" 감시 기준
+    logical_zombie_min_viewers = 100
+    logical_zombie_silence_sec = 180.0
+    logical_zombie_cooldown_sec = 240.0
+    last_forced_reconnect = 0.0
+
     def start_chat_task(cid: str) -> None:
-        nonlocal chat_task, chat_stop
+        nonlocal chat_task, chat_stop, active_chat_client
         chat_stop = asyncio.Event()
         ws_client = ChzzkChatClient(
             client=client,
@@ -238,6 +245,7 @@ async def record_one_broadcast(
             on_emojis=on_emojis,
             stop_event=chat_stop,
         )
+        active_chat_client = ws_client
         chat_task = asyncio.create_task(ws_client.run())
 
     if active_chat_cid:
@@ -276,14 +284,18 @@ async def record_one_broadcast(
                     if st.title:
                         last_title = st.title
                     if bool(st.adult) != last_adult:
+                        was_adult = last_adult
                         logger.info(
                             "연령 제한 상태 변경 감지 [%s] 경과 %d분: %s -> %s",
                             broadcast_id,
                             now_s // 60,
-                            "연령 제한(19+)" if last_adult else "전체",
+                            "연령 제한(19+)" if was_adult else "전체",
                             "연령 제한(19+)" if st.adult else "전체",
                         )
                         last_adult = bool(st.adult)
+                        # 연령 제한이 해제되면 대기 중인 채팅 재접속을 즉시 재시도
+                        if was_adult and not st.adult and active_chat_client is not None:
+                            active_chat_client.request_reconnect("adult_disabled")
 
                     if meta_count % 30 == 1:  # 약 5분마다 진행 로그
                         logger.info(
@@ -308,6 +320,39 @@ async def record_one_broadcast(
                             except asyncio.CancelledError:
                                 pass
                         start_chat_task(active_chat_cid)
+                    # 4단계 Watchdog: chat_task가 예기치 않게 종료되었으면 즉시 자동 재기동
+                    elif active_chat_cid and (chat_task is None or chat_task.done()):
+                        dead_err = None
+                        if chat_task is not None and not chat_task.cancelled():
+                            try:
+                                dead_err = chat_task.exception()
+                            except Exception:
+                                pass
+                        logger.warning(
+                            "채팅 수집 태스크 중단 감지 (오류=%s) - 즉시 재기동합니다.",
+                            dead_err,
+                        )
+                        start_chat_task(active_chat_cid)
+                    # 3단계: 시청자 수 기반 논리적 좀비 감지 (PONG은 오는데 채팅만 멈춘 상태)
+                    elif (
+                        active_chat_client is not None
+                        and active_chat_client.is_connected
+                        and not st.adult
+                        and st.concurrent_viewers >= logical_zombie_min_viewers
+                    ):
+                        now_mono = time.monotonic()
+                        chat_silence = now_mono - active_chat_client.last_chat_monotonic
+                        if (
+                            chat_silence >= logical_zombie_silence_sec
+                            and (now_mono - last_forced_reconnect) >= logical_zombie_cooldown_sec
+                        ):
+                            logger.warning(
+                                "논리적 좀비 의심 감지 (시청자 %d명, %.0f초간 일반 채팅 수신 없음) - 새 토큰으로 강제 재접속합니다.",
+                                st.concurrent_viewers,
+                                chat_silence,
+                            )
+                            last_forced_reconnect = now_mono
+                            active_chat_client.request_reconnect("logical_zombie")
                 else:
                     if closed_since is None:
                         closed_since = time.monotonic()
