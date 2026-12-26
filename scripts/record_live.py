@@ -49,7 +49,7 @@ from scripts.nokchart_core.chzzk_api import (
     fetch_vod_chats,
 )
 from scripts.nokchart_core.config_loader import CollectorSettings, load_settings
-from scripts.nokchart_core.notifier import is_email_configured, send_alert_email
+from scripts.nokchart_core.notifier import AlertThrottler, is_email_configured, send_alert_email
 from scripts.nokchart_core.publisher import publish_data_to_git
 from scripts.nokchart_core.vod_gap_filler import (
     detect_chat_gaps,
@@ -139,6 +139,7 @@ async def record_one_broadcast(
     global_stop: asyncio.Event,
     enable_push: bool,
     dry_run_push: bool = False,
+    throttler: AlertThrottler | None = None,
 ) -> Path | None:
     """열린 방송 1건을 종료될 때까지 기록하고 JSON 생성 및 선택적 GitHub 푸시를 수행합니다."""
     # live-detail로 정확한 방송 시작 시각(openDate) 보강 시도
@@ -230,6 +231,9 @@ async def record_one_broadcast(
                     encoding="utf-8",
                 )
 
+    if throttler is None:
+        throttler = AlertThrottler(cooldown_sec=12 * 3600.0)
+
     active_chat_cid: str | None = detail.chat_channel_id or initial_status.chat_channel_id
     active_chat_client: ChzzkChatClient | None = None
     chat_task: asyncio.Task[None] | None = None
@@ -239,6 +243,40 @@ async def record_one_broadcast(
     logical_zombie_silence_sec = 180.0
     logical_zombie_cooldown_sec = 240.0
     last_forced_reconnect = 0.0
+    last_adult = bool(detail.adult)
+
+    def _on_chat_protocol_error(err_msg: str, fail_cnt: int) -> None:
+        if last_adult or fail_cnt < 5:
+            return
+        throttler.send(
+            settings,
+            "chat_protocol",
+            f"[녹차트 2 경보] 치지직 채팅 프로토콜/핸드셰이크 연속 실패 ({fail_cnt}회)",
+            (
+                f"비성인 방송 중 실시간 채팅 연결/핸드셰이크가 연속 {fail_cnt}회 실패했습니다.\n"
+                f"치지직 채팅 프로토콜 변경 또는 토큰 발급 오류가 의심됩니다.\n\n"
+                f"방송 ID: {broadcast_id}\n"
+                f"채널: {settings.channel_name} ({settings.channel_id})\n"
+                f"chatChannelId: {active_chat_cid}\n"
+                f"최근 오류: {err_msg}\n"
+                f"수정 파일: scripts/nokchart_core/chzzk_api.py\n"
+            ),
+        )
+
+    def _on_chat_unknown_cmd(cmd_code: int, pkt_keys: list[str]) -> None:
+        throttler.send(
+            settings,
+            f"chat_unknown_cmd_{cmd_code}",
+            f"[녹차트 2 경보] 치지직 채팅 패킷 코드(cmd={cmd_code}) 변경 의심",
+            (
+                f"일반 채팅(cmd=93101)이 0건인 상태에서 알 수 없는 패킷 코드 cmd={cmd_code} 가 10회 이상 수신되었습니다.\n"
+                f"치지직 채팅 프로토콜 cmd 번호 변경이 의심됩니다.\n\n"
+                f"방송 ID: {broadcast_id}\n"
+                f"채널: {settings.channel_name} ({settings.channel_id})\n"
+                f"수신 패킷 최상위 키: {pkt_keys}\n"
+                f"수정 파일: scripts/nokchart_core/chzzk_api.py\n"
+            ),
+        )
 
     def start_chat_task(cid: str) -> None:
         nonlocal chat_task, chat_stop, active_chat_client
@@ -251,6 +289,8 @@ async def record_one_broadcast(
             on_chat=on_chat,
             on_emojis=on_emojis,
             stop_event=chat_stop,
+            on_protocol_error=_on_chat_protocol_error,
+            on_unknown_cmd=_on_chat_unknown_cmd,
         )
         active_chat_client = ws_client
         chat_task = asyncio.create_task(ws_client.run())
@@ -262,8 +302,8 @@ async def record_one_broadcast(
 
     closed_since: float | None = None
     last_title = session_info["title"]
-    last_adult = bool(detail.adult)
     error_backoff = float(settings.live_poll_sec)
+    live_api_err_cnt = 0
     ended_naturally = False
 
     try:
@@ -272,6 +312,22 @@ async def record_one_broadcast(
             try:
                 st = await fetch_live_status(client, settings.channel_id)
                 error_backoff = float(settings.live_poll_sec)
+                live_api_err_cnt = 0
+
+                if st.schema_warning:
+                    logger.warning("치지직 API 응답 필드 이상 감지: %s", st.schema_warning)
+                    throttler.send(
+                        settings,
+                        "api_schema",
+                        "[녹차트 2 경보] 치지직 API 응답 필드 변경 감지",
+                        (
+                            f"치지직 live-status 응답에서 필수 필드가 누락되었습니다.\n\n"
+                            f"방송 ID: {broadcast_id}\n"
+                            f"채널: {settings.channel_name} ({settings.channel_id})\n"
+                            f"진단 내용: {st.schema_warning}\n"
+                            f"수정 파일: scripts/nokchart_core/chzzk_api.py\n"
+                        ),
+                    )
 
                 if st.status == "OPEN":
                     closed_since = None
@@ -376,18 +432,48 @@ async def record_one_broadcast(
                             break
 
             except ChzzkApiError as exc:
+                live_api_err_cnt += 1
                 if exc.status_code in (429, 403):
                     error_backoff = min(max(error_backoff * 2.0, 60.0), 600.0)
                     logger.warning("API 제한 응답(%s) - %.0f초 대기 후 재시도", exc, error_backoff)
                 else:
                     error_backoff = min(max(error_backoff * 1.5, 20.0), 180.0)
                     logger.warning("폴링 일시 오류(%s) - %.0f초 후 재시도", exc, error_backoff)
+                if live_api_err_cnt >= 5:
+                    throttler.send(
+                        settings,
+                        "api_live_status",
+                        f"[녹차트 2 경보] 방송 중 치지직 API 연속 오류 ({live_api_err_cnt}회)",
+                        (
+                            f"방송 기록 중 live-status 조회가 연속 {live_api_err_cnt}회 실패했습니다.\n"
+                            f"치지직 API 변경 또는 IP 제한(403/429)이 의심됩니다.\n\n"
+                            f"방송 ID: {broadcast_id}\n"
+                            f"채널: {settings.channel_name} ({settings.channel_id})\n"
+                            f"HTTP 상태코드: {exc.status_code}\n"
+                            f"오류 내용: {exc}\n"
+                            f"수정 파일: scripts/nokchart_core/chzzk_api.py\n"
+                        ),
+                    )
                 if await _sleep_or_stop(global_stop, error_backoff):
                     break
                 continue
             except Exception as exc:
+                live_api_err_cnt += 1
                 error_backoff = min(max(error_backoff * 1.5, 20.0), 180.0)
                 logger.warning("예기치 않은 폴링 오류(%s) - %.0f초 후 재시도", exc, error_backoff)
+                if live_api_err_cnt >= 5:
+                    throttler.send(
+                        settings,
+                        "api_live_status",
+                        f"[녹차트 2 경보] 방송 중 치지직 폴링 연속 오류 ({live_api_err_cnt}회)",
+                        (
+                            f"방송 기록 중 예기치 않은 오류가 연속 {live_api_err_cnt}회 발생했습니다.\n\n"
+                            f"방송 ID: {broadcast_id}\n"
+                            f"채널: {settings.channel_name} ({settings.channel_id})\n"
+                            f"오류 유형: {type(exc).__name__}\n"
+                            f"오류 내용: {exc}\n"
+                        ),
+                    )
                 if await _sleep_or_stop(global_stop, error_backoff):
                     break
                 continue
@@ -664,26 +750,71 @@ async def run_collector(
     )
 
     error_backoff = 60.0
+    idle_api_err_cnt = 0
+    throttler = AlertThrottler(cooldown_sec=12 * 3600.0)
     async with httpx.AsyncClient(follow_redirects=True) as client:
         try:
             while not stop_event.is_set():
                 try:
                     st = await fetch_live_status(client, settings.channel_id)
                     error_backoff = 60.0
+                    idle_api_err_cnt = 0
                 except ChzzkApiError as exc:
+                    idle_api_err_cnt += 1
                     wait_s = min(error_backoff, 900.0)
                     logger.warning("방송 상태 확인 오류(%s) - %.0f초 후 재시도", exc, wait_s)
+                    if idle_api_err_cnt >= 5:
+                        throttler.send(
+                            settings,
+                            "api_live_status",
+                            f"[녹차트 2 경보] 치지직 API 연속 오류 ({idle_api_err_cnt}회, 변경/차단 의심)",
+                            (
+                                f"방송 대기 중 치지직 live-status 조회가 연속 {idle_api_err_cnt}회 실패했습니다.\n"
+                                f"치지직 API 변경 또는 해외 IP 차단(403/429)이 의심됩니다.\n\n"
+                                f"채널: {settings.channel_name} ({settings.channel_id})\n"
+                                f"HTTP 상태코드: {exc.status_code}\n"
+                                f"오류 내용: {exc}\n"
+                                f"확인 명령: journalctl -u nokchart-collector -n 50 --no-pager\n"
+                            ),
+                        )
                     error_backoff = min(error_backoff * 2.0, 900.0)
                     if await _sleep_or_stop(stop_event, wait_s):
                         break
                     continue
                 except Exception as exc:
+                    idle_api_err_cnt += 1
                     wait_s = min(error_backoff, 900.0)
                     logger.warning("네트워크 오류(%s) - %.0f초 후 재시도", exc, wait_s)
+                    if idle_api_err_cnt >= 5:
+                        throttler.send(
+                            settings,
+                            "api_live_status",
+                            f"[녹차트 2 경보] 치지직 상태 확인 연속 오류 ({idle_api_err_cnt}회)",
+                            (
+                                f"방송 대기 중 오류가 연속 {idle_api_err_cnt}회 발생했습니다.\n\n"
+                                f"채널: {settings.channel_name} ({settings.channel_id})\n"
+                                f"오류 유형: {type(exc).__name__}\n"
+                                f"오류 내용: {exc}\n"
+                            ),
+                        )
                     error_backoff = min(error_backoff * 2.0, 900.0)
                     if await _sleep_or_stop(stop_event, wait_s):
                         break
                     continue
+
+                if st.schema_warning:
+                    logger.warning("치지직 API 응답 필드 이상 감지: %s", st.schema_warning)
+                    throttler.send(
+                        settings,
+                        "api_schema",
+                        "[녹차트 2 경보] 치지직 API 응답 필드 변경 감지",
+                        (
+                            f"치지직 live-status 응답에서 필수 필드가 누락되었습니다.\n\n"
+                            f"채널: {settings.channel_name} ({settings.channel_id})\n"
+                            f"진단 내용: {st.schema_warning}\n"
+                            f"수정 파일: scripts/nokchart_core/chzzk_api.py\n"
+                        ),
+                    )
 
                 if st.status == "OPEN":
                     await record_one_broadcast(
@@ -693,6 +824,7 @@ async def run_collector(
                         global_stop=stop_event,
                         enable_push=enable_push,
                         dry_run_push=dry_run_push,
+                        throttler=throttler,
                     )
                     if not daemon or stop_event.is_set():
                         break

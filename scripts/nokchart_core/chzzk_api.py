@@ -49,6 +49,7 @@ class LiveStatus:
     chat_channel_id: str | None
     open_date: str | None = None
     adult: bool = False
+    schema_warning: str = ""
 
 
 class ChzzkApiError(RuntimeError):
@@ -136,9 +137,42 @@ async def fetch_live_status(client: httpx.AsyncClient, channel_id: str) -> LiveS
         f"https://api.chzzk.naver.com/polling/v2/channels/{channel_id}/live-status",
     ]
     data = await _get_json_with_fallback(client, urls)
-    content = data.get("content") or {}
+    if "content" not in data:
+        raise ChzzkApiError(
+            f"live-status 응답 구조 이상 ('content' 키 없음, top_keys={list(data.keys())[:10]})"
+        )
+    raw_content = data.get("content")
+    if raw_content is None:
+        return LiveStatus(
+            status="CLOSE",
+            live_id=None,
+            title="",
+            category="카테고리 없음",
+            category_type="ETC",
+            concurrent_viewers=0,
+            chat_channel_id=None,
+            adult=False,
+        )
+    if not isinstance(raw_content, dict):
+        raise ChzzkApiError(
+            f"live-status 응답 구조 이상 (content 타입={type(raw_content).__name__})"
+        )
+    content = raw_content
 
-    status = str(content.get("status") or "CLOSE").upper()
+    raw_status = content.get("status")
+    status = str(raw_status or "").upper()
+    if status not in ("OPEN", "CLOSE"):
+        raise ChzzkApiError(
+            f"live-status 예상 외 status 값 (status={raw_status!r}, content_keys={list(content.keys())[:15]})"
+        )
+
+    schema_warning = ""
+    if status == "OPEN" and "concurrentUserCount" not in content:
+        schema_warning = (
+            f"live-status(OPEN) 응답에 'concurrentUserCount' 필드가 없습니다. "
+            f"(content_keys={list(content.keys())[:20]})"
+        )
+
     title = str(content.get("liveTitle") or "").strip()
     category = str(
         content.get("liveCategoryValue") or content.get("liveCategory") or ""
@@ -158,6 +192,7 @@ async def fetch_live_status(client: httpx.AsyncClient, channel_id: str) -> LiveS
         concurrent_viewers=max(0, viewers),
         chat_channel_id=str(chat_channel_id) if chat_channel_id else None,
         adult=adult,
+        schema_warning=schema_warning,
     )
 
 
@@ -329,6 +364,9 @@ def _enable_tcp_keepalive(ws: Any) -> bool:
         return False
 
 
+KNOWN_CHAT_CMDS = {0, 100, 10000, 10100, 15101, 93006, 93101, 93102, 94008, 94201}
+
+
 class ChzzkChatClient:
     """치지직 실시간 채팅 WebSocket 클라이언트 (읽기 전용, 다층 좀비 감지 및 자동 재접속)."""
 
@@ -347,6 +385,8 @@ class ChzzkChatClient:
         handshake_timeout_sec: float = 10.0,
         ping_interval_sec: float = 20.0,
         liveness_timeout_sec: float = 55.0,
+        on_protocol_error: Callable[[str, int], None] | None = None,
+        on_unknown_cmd: Callable[[int, list[str]], None] | None = None,
     ) -> None:
         self.client = client
         self.chat_channel_id = chat_channel_id
@@ -360,6 +400,8 @@ class ChzzkChatClient:
         self.handshake_timeout_sec = handshake_timeout_sec
         self.ping_interval_sec = ping_interval_sec
         self.liveness_timeout_sec = liveness_timeout_sec
+        self.on_protocol_error = on_protocol_error
+        self.on_unknown_cmd = on_unknown_cmd
         self._server_index = random.randint(1, 10)
 
         # 연결 생존·좀비 감시용 상태
@@ -368,6 +410,10 @@ class ChzzkChatClient:
         self.last_rx_monotonic: float = 0.0
         self.last_chat_monotonic: float = 0.0
         self.reconnect_count: int = 0
+        self.consecutive_failures: int = 0
+        self._conn_chat_count: int = 0
+        self._unknown_cmd_counts: dict[int, int] = {}
+        self._unknown_cmd_reported: set[int] = set()
         self._reconnect_event = asyncio.Event()
         self._reconnect_reason: str = ""
 
@@ -455,6 +501,7 @@ class ChzzkChatClient:
             text = normalize_chzzk_chat_text(str(item.get("msg") or ""))
             if not text:
                 continue
+            self._conn_chat_count += 1
             self.last_chat_monotonic = time.monotonic()
             if self.on_emojis is not None:
                 found_emojis = extract_emojis_from_extras(item.get("extras"))
@@ -526,6 +573,9 @@ class ChzzkChatClient:
                     self.connected_monotonic = now_mono
                     self.last_rx_monotonic = now_mono
                     self.last_chat_monotonic = now_mono
+                    self.consecutive_failures = 0
+                    self._conn_chat_count = 0
+                    self._unknown_cmd_counts.clear()
                     backoff = 3.0
                     logger.info(
                         "채팅 WebSocket 연결 및 핸드셰이크 완료 (sid=%s, tcp_keepalive=%s)",
@@ -582,7 +632,13 @@ class ChzzkChatClient:
                 if self.stop_event.is_set():
                     break
                 self.reconnect_count += 1
+                self.consecutive_failures += 1
                 logger.warning("채팅 연결 중단 (%s) - %.0f초 후 재접속합니다.", exc, backoff)
+                if self.on_protocol_error is not None:
+                    try:
+                        self.on_protocol_error(str(exc), self.consecutive_failures)
+                    except Exception:
+                        pass
                 try:
                     await asyncio.wait_for(self._wait_stop_or_reconnect(), timeout=backoff)
                 except asyncio.TimeoutError:
@@ -650,6 +706,27 @@ class ChzzkChatClient:
 
             # 93101: 일반 채팅만 처리 (93102 후원/시스템 메시지는 무시)
             if cmd != 93101:
+                if isinstance(cmd, int) and cmd not in KNOWN_CHAT_CMDS:
+                    cnt = self._unknown_cmd_counts.get(cmd, 0) + 1
+                    self._unknown_cmd_counts[cmd] = cnt
+                    if (
+                        cnt >= 10
+                        and self._conn_chat_count == 0
+                        and cmd not in self._unknown_cmd_reported
+                    ):
+                        self._unknown_cmd_reported.add(cmd)
+                        pkt_keys = list(packet.keys())[:15]
+                        logger.warning(
+                            "알 수 없는 채팅 패킷 cmd=%s 가 %d회 수신됨(일반 채팅 0건, keys=%s)",
+                            cmd,
+                            cnt,
+                            pkt_keys,
+                        )
+                        if self.on_unknown_cmd is not None:
+                            try:
+                                self.on_unknown_cmd(cmd, pkt_keys)
+                            except Exception:
+                                pass
                 continue
 
             await self._handle_chat_packet(packet)

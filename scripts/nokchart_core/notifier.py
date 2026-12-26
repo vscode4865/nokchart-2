@@ -10,11 +10,41 @@ from __future__ import annotations
 import logging
 import smtplib
 import ssl
+import time
 from email.message import EmailMessage
 
 from .config_loader import CollectorSettings
 
 logger = logging.getLogger("nokchart.notifier")
+
+
+class AlertThrottler:
+    """동일 유형 경보 메일의 반복 스팸을 막는 쿨다운 관리기 (기본 12시간)."""
+
+    def __init__(self, cooldown_sec: float = 12 * 3600.0) -> None:
+        self.cooldown_sec = max(0.0, float(cooldown_sec))
+        self._last_sent: dict[str, float] = {}
+
+    def can_send(self, category: str) -> bool:
+        prev = self._last_sent.get(category)
+        if prev is None:
+            return True
+        return (time.monotonic() - prev) >= self.cooldown_sec
+
+    def send(
+        self,
+        settings: CollectorSettings,
+        category: str,
+        subject: str,
+        body: str,
+    ) -> bool:
+        if not self.can_send(category):
+            logger.debug("경보 쿨다운 중(category=%s) - 이메일 발송 생략", category)
+            return False
+        ok = send_alert_email(settings, subject, body)
+        if ok:
+            self._last_sent[category] = time.monotonic()
+        return ok
 
 
 def is_email_configured(settings: CollectorSettings) -> bool:
